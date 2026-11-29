@@ -19,18 +19,95 @@ from app.security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
 
 logger = logging.getLogger(__name__)
 
+_HTTP_ERROR_CODES: dict[int, str] = {
+    404: "NOT_FOUND",
+    429: "RATE_LIMITED",
+    502: "UPSTREAM_ERROR",
+    504: "UPSTREAM_ERROR",
+}
+
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Startup and shutdown lifecycle."""
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    """Verify required configuration on startup and log boot status."""
     settings = get_settings()
     settings.check_ready()
     logger.info("ShineShop started (model=%s)", settings.gemini_model)
     yield
 
 
+async def validation_exception_handler(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    """Return standardized 422 VALIDATION_ERROR envelope with field reasons."""
+    fields: dict[str, str] = {}
+    for err in exc.errors():
+        loc = ".".join(str(part) for part in err["loc"] if part != "body")
+        fields[loc or "body"] = err["msg"]
+
+    payload = ErrorResponse(
+        error=ErrorDetail(
+            code="VALIDATION_ERROR",
+            message="The request payload failed schema validation.",
+            fields=fields,
+        )
+    )
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content=payload.model_dump(),
+    )
+
+
+async def http_exception_handler(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    """Map Starlette/FastAPI HTTP exceptions to the standard error envelope."""
+    error_code = _HTTP_ERROR_CODES.get(exc.status_code, "HTTP_ERROR")
+    payload = ErrorResponse(
+        error=ErrorDetail(
+            code=error_code,
+            message=str(exc.detail),
+        )
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=payload.model_dump(),
+    )
+
+
+async def generic_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    """Handle unexpected exceptions without leaking internal traces."""
+    logger.error("Unhandled server exception: %s", type(exc).__name__)
+    payload = ErrorResponse(
+        error=ErrorDetail(
+            code="INTERNAL",
+            message="An unexpected server error occurred. Please try again later.",
+        )
+    )
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content=payload.model_dump(),
+    )
+
+
+def _register_exception_handlers(app: FastAPI) -> None:
+    """Attach standardized JSON exception handlers to the app."""
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(Exception, generic_exception_handler)
+
+
+def _mount_static_frontend(app: FastAPI) -> None:
+    """Serve the built Vite static bundle at root when present."""
+    frontend_dist = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+    if frontend_dist.is_dir():
+        app.mount(
+            "/",
+            StaticFiles(directory=str(frontend_dist), html=True),
+            name="static",
+        )
+
+
 def create_app() -> FastAPI:
-    """Factory function to build and configure the FastAPI application."""
+    """Build and configure the FastAPI application instance."""
     settings = get_settings()
 
     app = FastAPI(
@@ -43,11 +120,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # 1. Security Headers & Request Size Limit Middleware
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestSizeLimitMiddleware)
-
-    # 2. CORS Middleware (restrictive: no wildcard, no credentials)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -56,75 +130,11 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "Accept"],
     )
 
-    # 3. Include Routers
     app.include_router(health.router)
     app.include_router(triage.router)
 
-    # 4. Standardized Exception Handlers
-    @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(
-        request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
-        fields = {}
-        for err in exc.errors():
-            loc = ".".join(str(p) for p in err["loc"] if p != "body")
-            fields[loc or "body"] = err["msg"]
-
-        payload = ErrorResponse(
-            error=ErrorDetail(
-                code="VALIDATION_ERROR",
-                message="The request payload failed schema validation.",
-                fields=fields,
-            )
-        )
-        return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            content=payload.model_dump(),
-        )
-
-    @app.exception_handler(StarletteHTTPException)
-    async def http_exception_handler(
-        request: Request, exc: StarletteHTTPException
-    ) -> JSONResponse:
-        code_map = {
-            404: "NOT_FOUND",
-            429: "RATE_LIMITED",
-            502: "UPSTREAM_ERROR",
-            504: "UPSTREAM_ERROR",
-        }
-        error_code = code_map.get(exc.status_code, "HTTP_ERROR")
-        payload = ErrorResponse(
-            error=ErrorDetail(
-                code=error_code,
-                message=str(exc.detail),
-            )
-        )
-        return JSONResponse(
-            status_code=exc.status_code,
-            content=payload.model_dump(),
-        )
-
-    @app.exception_handler(Exception)
-    async def generic_exception_handler(
-        request: Request, exc: Exception
-    ) -> JSONResponse:
-        logger.error("Unhandled server exception: %s", type(exc).__name__)
-        payload = ErrorResponse(
-            error=ErrorDetail(
-                code="INTERNAL",
-                message="An unexpected server error occurred. Please try again later.",
-            )
-        )
-        return JSONResponse(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content=payload.model_dump(),
-        )
-
-    # 5. Static Files Mounting (Serves built frontend if present)
-    frontend_dist = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
-    if frontend_dist.is_dir():
-        app.mount("/", StaticFiles(directory=str(frontend_dist), html=True), name="static")
-
+    _register_exception_handlers(app)
+    _mount_static_frontend(app)
     return app
 
 

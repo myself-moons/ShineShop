@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="ShineShop Assistant - Enter or load daily shop inventory for instant stock triage and ready-to-share WhatsApp and in-store promotions."
+    />
+    <title>Assistant — ShineShop</title>
+    <link rel="stylesheet" href="./src/styles/main.css" />
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <header class="app-header">
+      <div class="header-inner container">
+        <div class="brand">
+          <a href="/" class="brand-link">
+            <span class="brand-badge" aria-hidden="true">⚡</span>
+            <span class="brand-title">ShineShop</span>
+          </a>
+          <span class="brand-tagline">AI-Powered Inventory &amp; Hyperlocal Promo Assistant</span>
+        </div>
+        <div class="header-actions">
+          <nav class="main-nav" aria-label="Main navigation">
+            <a href="/" class="nav-link">Home</a>
+            <a href="/app.html" class="nav-link nav-link-active" aria-current="page">Assistant</a>
+          </nav>
+          <button
+            type="button"
+            id="theme-toggle"
+            class="btn btn-theme-toggle"
+            aria-label="Switch to dark theme"
+            aria-pressed="false"
+            title="Switch to dark theme"
+          >
+            <span class="theme-icon" aria-hidden="true">🌙</span>
+            <span class="theme-text">Dark Mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="container" tabindex="-1">
+      <section class="hero-section" aria-labelledby="hero-title">
+        <h1 id="hero-title">Stock Triage &amp; Hyperlocal Promo Assistant</h1>
+        <p class="hero-desc">
+          Pick a sample shop below or enter your own stock to get instant triage alerts and copy-ready WhatsApp &amp; in-store deals.
+        </p>
+      </section>
+
+      <section class="workspace-card" aria-labelledby="form-heading">
+        <div class="workspace-header">
+          <h2 id="form-heading" class="section-heading">1. Load a Sample Shop or Enter Stock</h2>
+          <div class="preset-bar">
+            <span class="preset-label">Quick Try Presets:</span>
+            <div id="presets-container" class="preset-buttons" role="group" aria-label="Sample store presets"></div>
+          </div>
+        </div>
+
+        <form id="triage-form" novalidate>
+          <div class="store-meta-grid">
+            <div class="field-group">
+              <label for="store-name">Shop Name *</label>
+              <input
+                type="text"
+                id="store-name"
+                name="store_name"
+                required
+                maxlength="80"
+                placeholder="e.g. Sharma Fresh Mart"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="store-type">Shop Type</label>
+              <select id="store-type" name="store_type">
+                <option value="grocery">Neighborhood Grocery / Kirana</option>
+                <option value="bakery">Artisanal Bakery</option>
+                <option value="pharmacy">Community Pharmacy</option>
+                <option value="boutique">Local Boutique</option>
+                <option value="other">Other Local Retail</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="target-audience">Neighborhood Audience</label>
+              <input
+                type="text"
+                id="target-audience"
+                name="target_audience"
+                maxlength="120"
+                placeholder="e.g. Apartment families &amp; commuters"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="promo-tone">Promo Message Tone</label>
+              <select id="promo-tone" name="promo_tone">
+                <option value="urgent_clearance">Urgent Clearance (Same-Day Flash)</option>
+                <option value="friendly_neighborhood">Friendly Neighborhood Warmth</option>
+                <option value="festive_flash">Festive / Weekend Special</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="items-section-header">
+            <h3 class="subsection-heading">Inventory Items</h3>
+            <button type="button" id="add-item-btn" class="btn btn-outline btn-sm">
+              + Add Item
+            </button>
+          </div>
+
+          <div id="items-container" class="items-list"></div>
+
+          <div
+            id="form-inline-error"
+            class="inline-error"
+            role="alert"
+            aria-live="assertive"
+            hidden
+          ></div>
+
+          <div class="form-actions">
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-lg">
+              Triage Stock &amp; Generate Promos
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <div
+        id="sr-announcer"
+        class="sr-only"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+      <div
+        id="live-status"
+        class="status-banner"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></div>
+
+      <div
+        id="error-banner"
+        class="error-banner"
+        role="alert"
+        aria-live="assertive"
+        hidden
+      ></div>
+
+      <section
+        id="results-section"
+        class="results-card"
+        aria-labelledby="results-heading"
+        hidden
+      ></section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="container footer-inner">
+        <p id="system-health-text">ShineShop • Public, accessible &amp; zero-login</p>
+      </div>
+    </footer>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

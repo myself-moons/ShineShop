@@ -1,24 +1,32 @@
 /**
- * Main application orchestration for ShineShop.
+ * Assistant page orchestration for ShineShop.
  */
-import { getHealth, postTriage, TriageApiError } from './api';
+import { postTriage, TriageApiError } from './api';
+import { initSharedChrome } from './shared';
 import { setupInventoryForm } from './ui/form';
 import { renderTriageResults } from './ui/results';
-import { setupTheme } from './ui/theme';
+
+function getPresetFromQuery(): string | undefined {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('preset') ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function initApp(): void {
-  const themeToggleBtn = document.getElementById('theme-toggle') as HTMLButtonElement | null;
+  const announceSrOnly = initSharedChrome();
+
   const formEl = document.getElementById('triage-form') as HTMLFormElement | null;
   const itemsContainer = document.getElementById('items-container');
   const presetsContainer = document.getElementById('presets-container');
   const addItemBtn = document.getElementById('add-item-btn') as HTMLButtonElement | null;
   const inlineErrorEl = document.getElementById('form-inline-error');
   const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement | null;
-  const srAnnouncerEl = document.getElementById('sr-announcer');
   const liveStatusEl = document.getElementById('live-status');
   const errorBannerEl = document.getElementById('error-banner');
   const resultsSectionEl = document.getElementById('results-section');
-  const healthFooterEl = document.getElementById('system-health-text');
 
   if (
     !formEl ||
@@ -34,29 +42,22 @@ function initApp(): void {
     return;
   }
 
-  function announceSrOnly(message: string): void {
-    if (srAnnouncerEl) {
-      srAnnouncerEl.textContent = message;
-    }
-  }
+  const liveEl = liveStatusEl;
+  const errEl = errorBannerEl;
 
   function announceStatus(message: string): void {
-    liveStatusEl!.textContent = message;
-    liveStatusEl!.hidden = !message;
+    liveEl.textContent = message;
+    liveEl.hidden = !message;
   }
 
   function showErrorBanner(message: string): void {
-    errorBannerEl!.textContent = message;
-    errorBannerEl!.hidden = false;
+    errEl.textContent = message;
+    errEl.hidden = false;
   }
 
   function clearErrorBanner(): void {
-    errorBannerEl!.textContent = '';
-    errorBannerEl!.hidden = true;
-  }
-
-  if (themeToggleBtn) {
-    setupTheme(themeToggleBtn, announceSrOnly);
+    errEl.textContent = '';
+    errEl.hidden = true;
   }
 
   const formController = setupInventoryForm(
@@ -65,7 +66,8 @@ function initApp(): void {
     presetsContainer,
     addItemBtn,
     inlineErrorEl,
-    announceSrOnly
+    announceSrOnly,
+    getPresetFromQuery()
   );
 
   formEl.addEventListener('submit', async (event: SubmitEvent) => {
@@ -103,17 +105,6 @@ function initApp(): void {
       submitBtn.textContent = originalBtnText;
     }
   });
-
-  // Subtle background health verification
-  if (healthFooterEl) {
-    getHealth()
-      .then((h) => {
-        healthFooterEl.textContent = `${h.service} v${h.version} • System Online • Public, accessible & zero-login`;
-      })
-      .catch(() => {
-        // Leave default footer copy quietly if offline
-      });
-  }
 }
 
 if (document.readyState === 'loading') {

@@ -60,9 +60,7 @@ async def triage_and_generate_promos(
         )
     except UpstreamError as exc:
         http_status = (
-            status.HTTP_504_GATEWAY_TIMEOUT
-            if exc.is_timeout
-            else status.HTTP_502_BAD_GATEWAY
+            status.HTTP_504_GATEWAY_TIMEOUT if exc.is_timeout else status.HTTP_502_BAD_GATEWAY
         )
         error_payload = ErrorResponse(
             error=ErrorDetail(

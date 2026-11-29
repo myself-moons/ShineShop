@@ -88,15 +88,17 @@ Open `http://localhost:5173` in your browser.
 
 ## 5. Running Tests
 
-### Backend Tests (`pytest` — 37 tests, 98.06% coverage)
+### Backend Tests & Lint (`pytest` — 38 tests, 98.08% coverage)
 All backend tests mock the Gemini client and run offline with no API key:
 ```bash
 python -m pytest -c backend/pytest.ini backend
+python -m ruff check --config backend/pyproject.toml backend/app backend/tests
 ```
 
-### Frontend Tests (`Vitest` — 14 tests) & Build
+### Frontend Tests, Lint & Build (`Vitest` — 15 tests)
 ```bash
 cd frontend
+npm run lint
 npm run test
 npm run build
 ```

@@ -1,11 +1,11 @@
 """Pydantic v2 schemas for request, response, and error payloads."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, Field, field_validator
 
 
-class StoreType(str, Enum):
+class StoreType(StrEnum):
     """Supported independent retail shop categories."""
 
     GROCERY = "grocery"
@@ -15,7 +15,7 @@ class StoreType(str, Enum):
     OTHER = "other"
 
 
-class PromoTone(str, Enum):
+class PromoTone(StrEnum):
     """Tone options for hyperlocal promotional copy."""
 
     URGENT_CLEARANCE = "urgent_clearance"
@@ -23,7 +23,7 @@ class PromoTone(str, Enum):
     FESTIVE_FLASH = "festive_flash"
 
 
-class TriageStatus(str, Enum):
+class TriageStatus(StrEnum):
     """Deterministic stock triage categories."""
 
     URGENT_CLEARANCE = "URGENT_CLEARANCE"
@@ -183,9 +183,7 @@ class ErrorDetail(BaseModel):
 
     code: str = Field(description="Error code identifier")
     message: str = Field(description="Human-readable error description")
-    fields: dict[str, str] | None = Field(
-        default=None, description="Field-specific error messages"
-    )
+    fields: dict[str, str] | None = Field(default=None, description="Field-specific error messages")
 
 
 class ErrorResponse(BaseModel):

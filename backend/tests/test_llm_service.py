@@ -65,7 +65,9 @@ async def test_generate_promotions_happy_path_and_cache():
         }
     )
     mock_client = _mock_client([SimpleNamespace(text=valid_json)])
-    settings = Settings(GEMINI_API_KEY="mock-key", GEMINI_MODEL="gemini-flash-lite-latest", TESTING=True)
+    settings = Settings(
+        GEMINI_API_KEY="mock-key", GEMINI_MODEL="gemini-flash-lite-latest", TESTING=True
+    )
     cache = PromoCache()
     service = GeminiPromoService(settings=settings, client=mock_client, cache=cache)
 

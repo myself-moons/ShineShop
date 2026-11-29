@@ -32,40 +32,50 @@ function createElementWithText<K extends keyof HTMLElementTagNameMap>(
 function createKpiCard(label: string, count: number, modifierClass: string): HTMLElement {
   const card = document.createElement('div');
   card.className = `kpi-card ${modifierClass}`;
-
-  const valueEl = createElementWithText('span', String(count), 'kpi-value');
-  const labelEl = createElementWithText('span', label, 'kpi-label');
-
-  card.appendChild(valueEl);
-  card.appendChild(labelEl);
+  card.appendChild(createElementWithText('span', String(count), 'kpi-value'));
+  card.appendChild(createElementWithText('span', label, 'kpi-label'));
   return card;
 }
 
 function createTriageRow(item: TriageItemResult): HTMLTableRowElement {
   const tr = document.createElement('tr');
-
-  const nameTd = createElementWithText('td', item.name, 'cell-item-name');
-
-  const statusTd = document.createElement('td');
   const display = STATUS_DISPLAY_MAP[item.status] ?? {
     label: item.status,
     badgeClass: 'badge-healthy',
   };
-  const badge = createElementWithText('span', display.label, `status-badge ${display.badgeClass}`);
-  statusTd.appendChild(badge);
+
+  const statusTd = document.createElement('td');
+  statusTd.appendChild(createElementWithText('span', display.label, `status-badge ${display.badgeClass}`));
 
   const discountText =
     item.recommended_discount_pct > 0 ? `${item.recommended_discount_pct}% OFF` : '—';
-  const discountTd = createElementWithText('td', discountText, 'cell-discount');
 
-  const adviceTd = createElementWithText('td', item.action_advice, 'cell-advice');
-
-  tr.appendChild(nameTd);
+  tr.appendChild(createElementWithText('td', item.name, 'cell-item-name'));
   tr.appendChild(statusTd);
-  tr.appendChild(discountTd);
-  tr.appendChild(adviceTd);
-
+  tr.appendChild(createElementWithText('td', discountText, 'cell-discount'));
+  tr.appendChild(createElementWithText('td', item.action_advice, 'cell-advice'));
   return tr;
+}
+
+async function copyTextToClipboard(
+  title: string,
+  content: string,
+  copyBtn: HTMLButtonElement,
+  originalLabel: string,
+  onCopyStatus: (msg: string) => void
+): Promise<void> {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(content);
+    }
+    copyBtn.textContent = 'Copied!';
+    onCopyStatus(`${title} copied to clipboard.`);
+    setTimeout(() => {
+      copyBtn.textContent = originalLabel;
+    }, 2000);
+  } catch {
+    onCopyStatus('Could not copy automatically. Please select and copy the text manually.');
+  }
 }
 
 function createPromoCard(
@@ -81,34 +91,53 @@ function createPromoCard(
   const header = document.createElement('div');
   header.className = 'promo-card-header';
 
-  const heading = createElementWithText('h3', title, 'promo-card-title');
   const copyBtn = createElementWithText('button', copyLabel, 'btn btn-secondary btn-sm');
   copyBtn.type = 'button';
-
-  copyBtn.addEventListener('click', async () => {
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(content);
-      }
-      const original = copyLabel;
-      copyBtn.textContent = 'Copied!';
-      onCopyStatus(`${title} copied to clipboard.`);
-      setTimeout(() => {
-        copyBtn.textContent = original;
-      }, 2000);
-    } catch {
-      onCopyStatus('Could not copy automatically. Please select and copy the text manually.');
-    }
+  copyBtn.addEventListener('click', () => {
+    void copyTextToClipboard(title, content, copyBtn, copyLabel, onCopyStatus);
   });
 
-  header.appendChild(heading);
+  header.appendChild(createElementWithText('h3', title, 'promo-card-title'));
   header.appendChild(copyBtn);
 
-  const body = createElementWithText('pre', content, 'promo-copy-text');
-
   card.appendChild(header);
-  card.appendChild(body);
+  card.appendChild(createElementWithText('pre', content, 'promo-copy-text'));
   return card;
+}
+
+function buildTriageTable(items: TriageItemResult[]): HTMLElement {
+  const tableWrapper = document.createElement('div');
+  tableWrapper.className = 'table-responsive';
+
+  const table = document.createElement('table');
+  table.className = 'triage-table';
+
+  table.appendChild(
+    createElementWithText(
+      'caption',
+      'Deterministic stock triage classifications and recommended actions',
+      'sr-only'
+    )
+  );
+
+  const thead = document.createElement('thead');
+  const headerRow = document.createElement('tr');
+  for (const colTitle of ['Item', 'Triage Status', 'Discount', 'Recommended Action']) {
+    const th = createElementWithText('th', colTitle);
+    th.scope = 'col';
+    headerRow.appendChild(th);
+  }
+  thead.appendChild(headerRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  for (const item of items) {
+    tbody.appendChild(createTriageRow(item));
+  }
+  table.appendChild(tbody);
+
+  tableWrapper.appendChild(table);
+  return tableWrapper;
 }
 
 /**
@@ -128,14 +157,15 @@ export function renderTriageResults(
   heading.tabIndex = -1;
   container.appendChild(heading);
 
-  const metaLine = createElementWithText(
-    'p',
-    `Analyzed ${data.summary.total_items} items using ${data.meta.model} (${data.meta.latency_ms} ms${data.meta.cached ? ', cached' : ''}).`,
-    'results-meta'
+  const cachedLabel = data.meta.cached ? ', cached' : '';
+  container.appendChild(
+    createElementWithText(
+      'p',
+      `Analyzed ${data.summary.total_items} items using ${data.meta.model} (${data.meta.latency_ms} ms${cachedLabel}).`,
+      'results-meta'
+    )
   );
-  container.appendChild(metaLine);
 
-  // 1. Summary KPI Grid
   const kpiGrid = document.createElement('div');
   kpiGrid.className = 'kpi-grid';
   kpiGrid.appendChild(createKpiCard('Urgent Clearance', data.summary.urgent_clearance_count, 'kpi-urgent'));
@@ -144,10 +174,8 @@ export function renderTriageResults(
   kpiGrid.appendChild(createKpiCard('Healthy Stock', data.summary.healthy_count, 'kpi-healthy'));
   container.appendChild(kpiGrid);
 
-  // 2. Ready-to-Share Promotions Section
   const promoSection = document.createElement('div');
   promoSection.className = 'promo-grid';
-
   promoSection.appendChild(
     createPromoCard(
       'WhatsApp Neighborhood Broadcast',
@@ -160,7 +188,6 @@ export function renderTriageResults(
 
   const sideColumn = document.createElement('div');
   sideColumn.className = 'promo-side-stack';
-
   sideColumn.appendChild(
     createPromoCard(
       'In-Store Chalkboard / Counter Sign',
@@ -170,7 +197,6 @@ export function renderTriageResults(
       'promo-chalkboard'
     )
   );
-
   sideColumn.appendChild(
     createPromoCard(
       'Suggested Combo / Bundle Deal',
@@ -180,45 +206,11 @@ export function renderTriageResults(
       'promo-bundle'
     )
   );
-
   promoSection.appendChild(sideColumn);
   container.appendChild(promoSection);
 
-  // 3. Triage Breakdown Table
-  const tableTitle = createElementWithText('h3', 'Item-by-Item Stock Triage', 'subsection-heading');
-  container.appendChild(tableTitle);
-
-  const tableWrapper = document.createElement('div');
-  tableWrapper.className = 'table-responsive';
-
-  const table = document.createElement('table');
-  table.className = 'triage-table';
-
-  const caption = createElementWithText(
-    'caption',
-    'Deterministic stock triage classifications and recommended actions',
-    'sr-only'
-  );
-  table.appendChild(caption);
-
-  const thead = document.createElement('thead');
-  const headerRow = document.createElement('tr');
-  for (const colTitle of ['Item', 'Triage Status', 'Discount', 'Recommended Action']) {
-    const th = createElementWithText('th', colTitle);
-    th.scope = 'col';
-    headerRow.appendChild(th);
-  }
-  thead.appendChild(headerRow);
-  table.appendChild(thead);
-
-  const tbody = document.createElement('tbody');
-  for (const item of data.triage_items) {
-    tbody.appendChild(createTriageRow(item));
-  }
-  table.appendChild(tbody);
-
-  tableWrapper.appendChild(table);
-  container.appendChild(tableWrapper);
+  container.appendChild(createElementWithText('h3', 'Item-by-Item Stock Triage', 'subsection-heading'));
+  container.appendChild(buildTriageTable(data.triage_items));
 
   if (focusHeading) {
     heading.focus();

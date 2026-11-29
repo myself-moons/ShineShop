@@ -51,9 +51,7 @@ def sanitize_delimiter(value: str) -> str:
     return value.replace("</user_input>", "[/user_input]").replace("<user_input>", "[user_input]")
 
 
-def build_prompt_payload(
-    request: TriageRequest, triage_items: list[TriageItemResult]
-) -> str:
+def build_prompt_payload(request: TriageRequest, triage_items: list[TriageItemResult]) -> str:
     """Build a structured, delimited prompt payload from validated request and triage."""
     lines: list[str] = [
         f"Store Name: {sanitize_delimiter(request.store_name)}",
@@ -88,7 +86,9 @@ class PromoCache:
     """Bounded in-memory TTL cache for identical triage/promo requests."""
 
     def __init__(
-        self, max_entries: int = MAX_CACHE_ENTRIES, ttl_seconds: float = CACHE_TTL_SECONDS
+        self,
+        max_entries: int = MAX_CACHE_ENTRIES,
+        ttl_seconds: float = CACHE_TTL_SECONDS,
     ) -> None:
         self._store: OrderedDict[str, tuple[float, PromoCopy]] = OrderedDict()
         self._max_entries = max_entries
@@ -141,6 +141,49 @@ def create_genai_client(api_key: str) -> genai.Client:
     return genai.Client(api_key=api_key)
 
 
+def _build_generation_config() -> types.GenerateContentConfig:
+    """Build structured JSON generation config with capped output tokens and timeout."""
+    return types.GenerateContentConfig(
+        system_instruction=SYSTEM_INSTRUCTION,
+        temperature=0.3,
+        max_output_tokens=800,
+        response_mime_type="application/json",
+        response_schema=PromoCopy,
+        http_options=types.HttpOptions(timeout=int(GEMINI_TIMEOUT_SECONDS * 1000)),
+    )
+
+
+def _map_attempt_error(attempt: int, exc: Exception) -> UpstreamError | None:
+    """Log the failure and return an UpstreamError on the final retry attempt."""
+    attempt_num = attempt + 1
+    if isinstance(exc, TimeoutError):
+        logger.warning("Gemini request timed out on attempt %d", attempt_num)
+        return (
+            UpstreamError("The AI promotion generator timed out.", is_timeout=True)
+            if attempt == 1
+            else None
+        )
+
+    if isinstance(exc, (ValidationError, json.JSONDecodeError, ValueError)):
+        logger.warning("Gemini returned malformed structured output on attempt %d", attempt_num)
+        return (
+            UpstreamError("The AI returned an invalid promotional format.")
+            if attempt == 1
+            else None
+        )
+
+    if isinstance(exc, genai_errors.APIError):
+        logger.warning(
+            "Gemini API error on attempt %d: code=%s",
+            attempt_num,
+            getattr(exc, "code", "unknown"),
+        )
+        return UpstreamError("The AI service is temporarily unavailable.") if attempt == 1 else None
+
+    logger.error("Unexpected upstream error on attempt %d: %s", attempt_num, type(exc).__name__)
+    return UpstreamError("Failed to communicate with the AI service.") if attempt == 1 else None
+
+
 class GeminiPromoService:
     """Service wrapping google-genai SDK with retries, timeouts, and caching."""
 
@@ -161,6 +204,23 @@ class GeminiPromoService:
             self._client = create_genai_client(self._settings.gemini_api_key)
         return self._client
 
+    async def _invoke_model(
+        self, client: Any, prompt_contents: str, config: types.GenerateContentConfig
+    ) -> PromoCopy:
+        """Execute a single timed Gemini call and validate the JSON response."""
+        response = await asyncio.wait_for(
+            client.aio.models.generate_content(
+                model=self._settings.gemini_model,
+                contents=prompt_contents,
+                config=config,
+            ),
+            timeout=GEMINI_TIMEOUT_SECONDS,
+        )
+        raw_text = getattr(response, "text", None)
+        if not raw_text:
+            raise ValueError("Empty response text received from Gemini.")
+        return PromoCopy.model_validate_json(raw_text)
+
     async def generate_promotions(
         self, request: TriageRequest, triage_items: list[TriageItemResult]
     ) -> tuple[PromoCopy, bool, int]:
@@ -179,35 +239,12 @@ class GeminiPromoService:
             return cached, True, latency_ms
 
         prompt_contents = build_prompt_payload(request, triage_items)
-        config = types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTION,
-            temperature=0.3,
-            max_output_tokens=800,
-            response_mime_type="application/json",
-            response_schema=PromoCopy,
-            http_options=types.HttpOptions(timeout=int(GEMINI_TIMEOUT_SECONDS * 1000)),
-        )
-
+        config = _build_generation_config()
         client = self._get_client()
-        last_error: Exception | None = None
 
-        # Attempt initial call + 1 retry on transient/parse failure
         for attempt in range(2):
             try:
-                response = await asyncio.wait_for(
-                    client.aio.models.generate_content(
-                        model=self._settings.gemini_model,
-                        contents=prompt_contents,
-                        config=config,
-                    ),
-                    timeout=GEMINI_TIMEOUT_SECONDS,
-                )
-
-                raw_text = getattr(response, "text", None)
-                if not raw_text:
-                    raise ValueError("Empty response text received from Gemini.")
-
-                promo_copy = PromoCopy.model_validate_json(raw_text)
+                promo_copy = await self._invoke_model(client, prompt_contents, config)
                 self._cache.set(cache_key, promo_copy)
                 latency_ms = int((time.monotonic() - start_time) * 1000)
                 logger.info(
@@ -216,40 +253,9 @@ class GeminiPromoService:
                     latency_ms,
                 )
                 return promo_copy, False, latency_ms
-
-            except TimeoutError as exc:
-                last_error = exc
-                logger.warning("Gemini request timed out on attempt %d", attempt + 1)
-                if attempt == 1:
-                    raise UpstreamError(
-                        "The AI promotion generator timed out.", is_timeout=True
-                    ) from exc
-
-            except (ValidationError, json.JSONDecodeError, ValueError) as exc:
-                last_error = exc
-                logger.warning(
-                    "Gemini returned malformed structured output on attempt %d",
-                    attempt + 1,
-                )
-                if attempt == 1:
-                    raise UpstreamError(
-                        "The AI returned an invalid promotional format.", is_timeout=False
-                    ) from exc
-
-            except genai_errors.APIError as exc:
-                last_error = exc
-                logger.warning("Gemini API error on attempt %d: code=%s", attempt + 1, getattr(exc, "code", "unknown"))
-                if attempt == 1:
-                    raise UpstreamError(
-                        "The AI service is temporarily unavailable.", is_timeout=False
-                    ) from exc
-
             except Exception as exc:
-                last_error = exc
-                logger.error("Unexpected upstream error on attempt %d: %s", attempt + 1, type(exc).__name__)
-                if attempt == 1:
-                    raise UpstreamError(
-                        "Failed to communicate with the AI service.", is_timeout=False
-                    ) from exc
+                mapped_error = _map_attempt_error(attempt, exc)
+                if mapped_error is not None:
+                    raise mapped_error from exc
 
-        raise UpstreamError("Failed to generate promotions.") from last_error
+        raise UpstreamError("Failed to generate promotions.")

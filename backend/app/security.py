@@ -16,9 +16,7 @@ MAX_BODY_BYTES = 64 * 1024  # 64 KB limit for JSON API payloads
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Adds robust security headers to all HTTP responses."""
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         response = await call_next(request)
 
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -47,9 +45,7 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         self.max_bytes = max_bytes
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         content_length = request.headers.get("content-length")
         if content_length is not None:
             try:
@@ -89,11 +85,7 @@ class SlidingWindowRateLimiter:
 
     def _prune_stale(self, cutoff: float) -> None:
         """Remove empty or expired IP buckets to keep memory bounded."""
-        stale_ips = [
-            ip
-            for ip, dq in self._requests.items()
-            if not dq or dq[-1] <= cutoff
-        ]
+        stale_ips = [ip for ip, dq in self._requests.items() if not dq or dq[-1] <= cutoff]
         for ip in stale_ips:
             del self._requests[ip]
 

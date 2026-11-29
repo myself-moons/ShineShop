@@ -4,7 +4,6 @@ Classifies inventory items into urgent clearance, dead stock, restock alerts,
 or healthy stock without needing LLM calls.
 """
 
-
 from app.schemas import (
     InventoryItemInput,
     TriageItemResult,

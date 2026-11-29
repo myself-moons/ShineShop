@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="ShineShop - Transforming daily shop inventory into automated stock triage and ready-to-share neighborhood promotions."
+      content="ShineShop turns daily shop inventory into instant stock triage alerts and ready-to-share WhatsApp and in-store neighborhood promotions."
     />
     <title>ShineShop — AI-Powered Inventory &amp; Hyperlocal Promo Assistant</title>
     <link rel="stylesheet" href="./src/styles/main.css" />
@@ -17,11 +17,17 @@
     <header class="app-header">
       <div class="header-inner container">
         <div class="brand">
-          <span class="brand-badge" aria-hidden="true">⚡</span>
-          <span class="brand-title">ShineShop</span>
+          <a href="/" class="brand-link">
+            <span class="brand-badge" aria-hidden="true">⚡</span>
+            <span class="brand-title">ShineShop</span>
+          </a>
           <span class="brand-tagline">AI-Powered Inventory &amp; Hyperlocal Promo Assistant</span>
         </div>
         <div class="header-actions">
+          <nav class="main-nav" aria-label="Main navigation">
+            <a href="/" class="nav-link nav-link-active" aria-current="page">Home</a>
+            <a href="/app.html" class="nav-link">Assistant</a>
+          </nav>
           <button
             type="button"
             id="theme-toggle"
@@ -38,124 +44,75 @@
     </header>
 
     <main id="main-content" class="container" tabindex="-1">
-      <section class="hero-section" aria-labelledby="hero-title">
-        <h1 id="hero-title">Turn Daily Inventory into Ready-to-Share Local Promos</h1>
+      <section class="landing-hero" aria-labelledby="hero-title">
+        <p class="hero-eyebrow">Built for independent local shops — no login needed</p>
+        <h1 id="hero-title">Turn Daily Shop Stock into Ready-to-Share Local Promos</h1>
         <p class="hero-desc">
-          Spot near-expiry &amp; dead stock automatically, catch stockouts early, and generate WhatsApp neighborhood deals and in-store flash notices in seconds.
+          Stop losing money to expired items, unsold dead stock, and surprise stockouts.
+          ShineShop checks your daily inventory in seconds and writes friendly WhatsApp deals and in-store signs for your neighborhood.
         </p>
-      </section>
 
-      <section class="workspace-card" aria-labelledby="form-heading">
-        <div class="workspace-header">
-          <h2 id="form-heading" class="section-heading">1. Load a Sample Shop or Enter Stock</h2>
-          <div class="preset-bar">
-            <span class="preset-label">Quick Try Presets:</span>
-            <div id="presets-container" class="preset-buttons" role="group" aria-label="Sample store presets"></div>
-          </div>
+        <div class="landing-cta-group">
+          <a href="/app.html" class="btn btn-primary btn-lg cta-primary">
+            Open Stock &amp; Promo Assistant →
+          </a>
         </div>
 
-        <form id="triage-form" novalidate>
-          <div class="store-meta-grid">
-            <div class="field-group">
-              <label for="store-name">Shop Name *</label>
-              <input
-                type="text"
-                id="store-name"
-                name="store_name"
-                required
-                maxlength="80"
-                placeholder="e.g. Sharma Fresh Mart"
-              />
-            </div>
-
-            <div class="field-group">
-              <label for="store-type">Shop Type</label>
-              <select id="store-type" name="store_type">
-                <option value="grocery">Neighborhood Grocery / Kirana</option>
-                <option value="bakery">Artisanal Bakery</option>
-                <option value="pharmacy">Community Pharmacy</option>
-                <option value="boutique">Local Boutique</option>
-                <option value="other">Other Local Retail</option>
-              </select>
-            </div>
-
-            <div class="field-group">
-              <label for="target-audience">Neighborhood Audience</label>
-              <input
-                type="text"
-                id="target-audience"
-                name="target_audience"
-                maxlength="120"
-                placeholder="e.g. Apartment families &amp; commuters"
-              />
-            </div>
-
-            <div class="field-group">
-              <label for="promo-tone">Promo Message Tone</label>
-              <select id="promo-tone" name="promo_tone">
-                <option value="urgent_clearance">Urgent Clearance (Same-Day Flash)</option>
-                <option value="friendly_neighborhood">Friendly Neighborhood Warmth</option>
-                <option value="festive_flash">Festive / Weekend Special</option>
-              </select>
-            </div>
+        <div class="quick-presets-row" aria-label="Quick sample demos">
+          <span class="preset-label">Or jump straight into a sample shop:</span>
+          <div class="preset-buttons">
+            <a href="/app.html?preset=bakery" class="btn btn-outline btn-sm">Bakery Sample</a>
+            <a href="/app.html?preset=grocery" class="btn btn-outline btn-sm">Kirana / Grocery Sample</a>
+            <a href="/app.html?preset=pharmacy" class="btn btn-outline btn-sm">Pharmacy Sample</a>
           </div>
-
-          <div class="items-section-header">
-            <h3 class="subsection-heading">Inventory Items</h3>
-            <button type="button" id="add-item-btn" class="btn btn-outline btn-sm">
-              + Add Item
-            </button>
-          </div>
-
-          <div id="items-container" class="items-list"></div>
-
-          <div
-            id="form-inline-error"
-            class="inline-error"
-            role="alert"
-            aria-live="assertive"
-            hidden
-          ></div>
-
-          <div class="form-actions">
-            <button type="submit" id="submit-btn" class="btn btn-primary btn-lg">
-              Triage Stock &amp; Generate Promos
-            </button>
-          </div>
-        </form>
+        </div>
       </section>
 
-      <!-- Live Status & Error Banner Regions -->
-      <div
-        id="sr-announcer"
-        class="sr-only"
-        role="status"
-        aria-live="polite"
-      ></div>
+      <section class="landing-section" aria-labelledby="benefits-heading">
+        <h2 id="benefits-heading" class="section-heading landing-section-title">
+          What ShineShop Does for Your Shop
+        </h2>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <h3 class="feature-title">1. Spots Near-Expiry &amp; Dead Stock</h3>
+            <p class="feature-text">
+              Automatically flags perishable items expiring soon (with 20%–40% clearance ideas) and slow-moving stock tying up cash.
+            </p>
+          </article>
+          <article class="feature-card">
+            <h3 class="feature-title">2. Warns Before Essentials Run Out</h3>
+            <p class="feature-text">
+              Highlights low-stock fast-moving items right away so you reorder staples before regular customers leave empty-handed.
+            </p>
+          </article>
+          <article class="feature-card">
+            <h3 class="feature-title">3. Writes Ready-to-Share Promos</h3>
+            <p class="feature-text">
+              Uses Google Gemini to craft a warm WhatsApp neighborhood message, a short chalkboard sign, and a combo deal in one click.
+            </p>
+          </article>
+        </div>
+      </section>
 
-      <div
-        id="live-status"
-        class="status-banner"
-        role="status"
-        aria-live="polite"
-        hidden
-      ></div>
+      <section class="workspace-card landing-steps-card" aria-labelledby="steps-heading">
+        <h2 id="steps-heading" class="section-heading">How It Works in 3 Easy Steps</h2>
+        <ol class="steps-list">
+          <li>
+            <strong>Load or enter your stock:</strong> Pick a 1-click preset or add your own products, prices (₹), and days left.
+          </li>
+          <li>
+            <strong>Run instant stock triage:</strong> Every item gets a clear status badge and recommended discount or restock action.
+          </li>
+          <li>
+            <strong>Copy &amp; share locally:</strong> Copy the generated WhatsApp broadcast or counter notice and send it to nearby customers.
+          </li>
+        </ol>
+        <div class="steps-cta">
+          <a href="/app.html" class="btn btn-primary btn-lg">Try ShineShop Now →</a>
+        </div>
+      </section>
 
-      <div
-        id="error-banner"
-        class="error-banner"
-        role="alert"
-        aria-live="assertive"
-        hidden
-      ></div>
-
-      <!-- Results Output Container -->
-      <section
-        id="results-section"
-        class="results-card"
-        aria-labelledby="results-heading"
-        hidden
-      ></section>
+      <div id="sr-announcer" class="sr-only" role="status" aria-live="polite"></div>
     </main>
 
     <footer class="app-footer">
@@ -164,6 +121,6 @@
       </div>
     </footer>
 
-    <script type="module" src="./src/main.ts"></script>
+    <script type="module" src="./src/landing.ts"></script>
   </body>
 </html>

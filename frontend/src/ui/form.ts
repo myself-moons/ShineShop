@@ -16,6 +16,18 @@ function nextRowId(): number {
   return rowIdCounter;
 }
 
+interface NumberInputOptions {
+  id: string;
+  name: string;
+  label: string;
+  min: number;
+  max?: number;
+  step?: string;
+  required?: boolean;
+  placeholder?: string;
+  value: string;
+}
+
 function createFieldWrapper(
   labelText: string,
   inputEl: HTMLElement,
@@ -31,6 +43,76 @@ function createFieldWrapper(
 
   wrapper.appendChild(label);
   wrapper.appendChild(inputEl);
+  return wrapper;
+}
+
+function createNumberField(opts: NumberInputOptions): HTMLElement {
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.id = opts.id;
+  input.name = opts.name;
+  input.min = String(opts.min);
+  if (opts.max !== undefined) {
+    input.max = String(opts.max);
+  }
+  if (opts.step) {
+    input.step = opts.step;
+  }
+  if (opts.required) {
+    input.required = true;
+  }
+  if (opts.placeholder) {
+    input.placeholder = opts.placeholder;
+  }
+  input.value = opts.value;
+
+  return createFieldWrapper(opts.label, input, opts.id, 'field-group field-num');
+}
+
+function createFastMovingCheckbox(idNum: number, checked: boolean): HTMLElement {
+  const fastId = `item-fast-${idNum}`;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'field-group field-check';
+
+  const label = document.createElement('label');
+  label.htmlFor = fastId;
+  label.className = 'checkbox-label';
+
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.id = fastId;
+  checkbox.name = 'is_fast_moving';
+  checkbox.checked = checked;
+
+  const span = document.createElement('span');
+  span.textContent = 'Fast-moving';
+
+  label.appendChild(checkbox);
+  label.appendChild(span);
+  wrapper.appendChild(label);
+  return wrapper;
+}
+
+function createRemoveButton(
+  idNum: number,
+  rowEl: HTMLElement,
+  onRemove?: (row: HTMLElement) => void
+): HTMLElement {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'field-group field-remove';
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn btn-danger-outline btn-sm';
+  btn.textContent = 'Remove';
+  btn.setAttribute('aria-label', `Remove inventory item ${idNum}`);
+  btn.addEventListener('click', () => {
+    if (onRemove) {
+      onRemove(rowEl);
+    }
+  });
+
+  wrapper.appendChild(btn);
   return wrapper;
 }
 
@@ -53,7 +135,6 @@ export function createInventoryRowElement(
   const grid = document.createElement('div');
   grid.className = 'row-grid';
 
-  // Item Name
   const nameId = `item-name-${idNum}`;
   const nameInput = document.createElement('input');
   nameInput.type = 'text';
@@ -65,94 +146,137 @@ export function createInventoryRowElement(
   nameInput.value = initial?.name ?? '';
   grid.appendChild(createFieldWrapper('Item Name *', nameInput, nameId, 'field-group field-name'));
 
-  // Quantity
-  const qtyId = `item-qty-${idNum}`;
-  const qtyInput = document.createElement('input');
-  qtyInput.type = 'number';
-  qtyInput.id = qtyId;
-  qtyInput.name = 'quantity';
-  qtyInput.required = true;
-  qtyInput.min = '0';
-  qtyInput.max = '100000';
-  qtyInput.value = initial?.quantity !== undefined ? String(initial.quantity) : '10';
-  grid.appendChild(createFieldWrapper('Qty *', qtyInput, qtyId, 'field-group field-num'));
+  const numberFields: NumberInputOptions[] = [
+    {
+      id: `item-qty-${idNum}`,
+      name: 'quantity',
+      label: 'Qty *',
+      min: 0,
+      max: 100000,
+      required: true,
+      value: initial?.quantity !== undefined ? String(initial.quantity) : '10',
+    },
+    {
+      id: `item-price-${idNum}`,
+      name: 'original_price',
+      label: 'Price (₹) *',
+      min: 1,
+      step: '0.5',
+      required: true,
+      value: initial?.original_price !== undefined ? String(initial.original_price) : '100',
+    },
+    {
+      id: `item-expiry-${idNum}`,
+      name: 'days_until_expiry',
+      label: 'Days to Expiry',
+      min: 0,
+      max: 3650,
+      placeholder: 'Optional',
+      value:
+        initial?.days_until_expiry !== null && initial?.days_until_expiry !== undefined
+          ? String(initial.days_until_expiry)
+          : '',
+    },
+    {
+      id: `item-idle-${idNum}`,
+      name: 'days_idle',
+      label: 'Days Idle',
+      min: 0,
+      max: 3650,
+      value: initial?.days_idle !== undefined ? String(initial.days_idle) : '0',
+    },
+  ];
 
-  // Original Price
-  const priceId = `item-price-${idNum}`;
-  const priceInput = document.createElement('input');
-  priceInput.type = 'number';
-  priceInput.id = priceId;
-  priceInput.name = 'original_price';
-  priceInput.required = true;
-  priceInput.min = '1';
-  priceInput.step = '0.5';
-  priceInput.value =
-    initial?.original_price !== undefined ? String(initial.original_price) : '100';
-  grid.appendChild(createFieldWrapper('Price (₹) *', priceInput, priceId, 'field-group field-num'));
+  for (const fieldOpts of numberFields) {
+    grid.appendChild(createNumberField(fieldOpts));
+  }
 
-  // Days Until Expiry (optional)
-  const expiryId = `item-expiry-${idNum}`;
-  const expiryInput = document.createElement('input');
-  expiryInput.type = 'number';
-  expiryInput.id = expiryId;
-  expiryInput.name = 'days_until_expiry';
-  expiryInput.min = '0';
-  expiryInput.max = '3650';
-  expiryInput.placeholder = 'Optional';
-  expiryInput.value =
-    initial?.days_until_expiry !== null && initial?.days_until_expiry !== undefined
-      ? String(initial.days_until_expiry)
-      : '';
-  grid.appendChild(createFieldWrapper('Days to Expiry', expiryInput, expiryId, 'field-group field-num'));
-
-  // Days Idle
-  const idleId = `item-idle-${idNum}`;
-  const idleInput = document.createElement('input');
-  idleInput.type = 'number';
-  idleInput.id = idleId;
-  idleInput.name = 'days_idle';
-  idleInput.min = '0';
-  idleInput.max = '3650';
-  idleInput.value = initial?.days_idle !== undefined ? String(initial.days_idle) : '0';
-  grid.appendChild(createFieldWrapper('Days Idle', idleInput, idleId, 'field-group field-num'));
-
-  // Fast-Moving checkbox
-  const fastId = `item-fast-${idNum}`;
-  const fastWrapper = document.createElement('div');
-  fastWrapper.className = 'field-group field-check';
-  const fastLabel = document.createElement('label');
-  fastLabel.htmlFor = fastId;
-  fastLabel.className = 'checkbox-label';
-  const fastInput = document.createElement('input');
-  fastInput.type = 'checkbox';
-  fastInput.id = fastId;
-  fastInput.name = 'is_fast_moving';
-  fastInput.checked = Boolean(initial?.is_fast_moving);
-  const fastSpan = document.createElement('span');
-  fastSpan.textContent = 'Fast-moving';
-  fastLabel.appendChild(fastInput);
-  fastLabel.appendChild(fastSpan);
-  fastWrapper.appendChild(fastLabel);
-  grid.appendChild(fastWrapper);
-
-  // Remove button
-  const actionWrapper = document.createElement('div');
-  actionWrapper.className = 'field-group field-remove';
-  const removeBtn = document.createElement('button');
-  removeBtn.type = 'button';
-  removeBtn.className = 'btn btn-danger-outline btn-sm';
-  removeBtn.textContent = 'Remove';
-  removeBtn.setAttribute('aria-label', `Remove inventory item ${idNum}`);
-  removeBtn.addEventListener('click', () => {
-    if (onRemove) {
-      onRemove(row);
-    }
-  });
-  actionWrapper.appendChild(removeBtn);
-  grid.appendChild(actionWrapper);
+  grid.appendChild(createFastMovingCheckbox(idNum, Boolean(initial?.is_fast_moving)));
+  grid.appendChild(createRemoveButton(idNum, row, onRemove));
 
   row.appendChild(grid);
   return row;
+}
+
+type ErrorReporter = (message: string, targetInput?: HTMLElement) => void;
+
+function parseIntegerField(
+  input: HTMLInputElement,
+  label: string,
+  min: number,
+  max: number,
+  reportError: ErrorReporter
+): number | null {
+  const value = Number(input.value);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    reportError(`${label} must be a whole number (${min.toLocaleString()}-${max.toLocaleString()}).`, input);
+    return null;
+  }
+  return value;
+}
+
+function parseInventoryRow(
+  row: HTMLElement,
+  index: number,
+  reportError: ErrorReporter
+): InventoryItemInput | null {
+  const nameInput = row.querySelector<HTMLInputElement>('input[name="item_name"]');
+  const qtyInput = row.querySelector<HTMLInputElement>('input[name="quantity"]');
+  const priceInput = row.querySelector<HTMLInputElement>('input[name="original_price"]');
+  const expiryInput = row.querySelector<HTMLInputElement>('input[name="days_until_expiry"]');
+  const idleInput = row.querySelector<HTMLInputElement>('input[name="days_idle"]');
+  const fastInput = row.querySelector<HTMLInputElement>('input[name="is_fast_moving"]');
+
+  if (!nameInput || !qtyInput || !priceInput || !expiryInput || !idleInput || !fastInput) {
+    return null;
+  }
+
+  const itemName = nameInput.value.trim();
+  if (!itemName) {
+    reportError(`Item #${index + 1}: Name is required.`, nameInput);
+    return null;
+  }
+
+  const quantity = parseIntegerField(qtyInput, `Item "${itemName}": Quantity`, 0, 100000, reportError);
+  if (quantity === null) {
+    return null;
+  }
+
+  const price = Number(priceInput.value);
+  if (Number.isNaN(price) || price <= 0 || price > 1000000) {
+    reportError(`Item "${itemName}": Price must be greater than 0.`, priceInput);
+    return null;
+  }
+
+  let daysUntilExpiry: number | null = null;
+  if (expiryInput.value.trim() !== '') {
+    daysUntilExpiry = parseIntegerField(
+      expiryInput,
+      `Item "${itemName}": Days to expiry`,
+      0,
+      3650,
+      reportError
+    );
+    if (daysUntilExpiry === null) {
+      return null;
+    }
+  }
+
+  const rawIdle = idleInput.value.trim() || '0';
+  idleInput.value = rawIdle;
+  const daysIdle = parseIntegerField(idleInput, `Item "${itemName}": Days idle`, 0, 3650, reportError);
+  if (daysIdle === null) {
+    return null;
+  }
+
+  return {
+    name: itemName,
+    quantity,
+    days_until_expiry: daysUntilExpiry,
+    original_price: price,
+    is_fast_moving: fastInput.checked,
+    days_idle: daysIdle,
+  };
 }
 
 export interface FormController {
@@ -171,22 +295,13 @@ export function setupInventoryForm(
   presetsContainer: HTMLElement,
   addItemBtn: HTMLButtonElement,
   inlineErrorEl: HTMLElement,
-  announce: (msg: string) => void
+  announce: (msg: string) => void,
+  initialPresetId?: string
 ): FormController {
-  const storeNameInput = formEl.querySelector<HTMLInputElement>('#store-name')!;
-  const storeTypeSelect = formEl.querySelector<HTMLSelectElement>('#store-type')!;
-  const audienceInput = formEl.querySelector<HTMLInputElement>('#target-audience')!;
-  const toneSelect = formEl.querySelector<HTMLSelectElement>('#promo-tone')!;
-
-  function handleRemoveRow(rowEl: HTMLElement): void {
-    const rows = itemsContainer.querySelectorAll('.inventory-row');
-    if (rows.length <= 1) {
-      showInlineError('At least one inventory item is required.');
-      return;
-    }
-    rowEl.remove();
-    announce('Removed inventory item.');
-  }
+  const storeNameInput = formEl.querySelector<HTMLInputElement>('#store-name');
+  const storeTypeSelect = formEl.querySelector<HTMLSelectElement>('#store-type');
+  const audienceInput = formEl.querySelector<HTMLInputElement>('#target-audience');
+  const toneSelect = formEl.querySelector<HTMLSelectElement>('#promo-tone');
 
   function clearInlineError(): void {
     inlineErrorEl.textContent = '';
@@ -208,12 +323,22 @@ export function setupInventoryForm(
     }
   }
 
+  function handleRemoveRow(rowEl: HTMLElement): void {
+    const rows = itemsContainer.querySelectorAll('.inventory-row');
+    if (rows.length <= 1) {
+      showInlineError('At least one inventory item is required.');
+      return;
+    }
+    rowEl.remove();
+    announce('Removed inventory item.');
+  }
+
   function applyPreset(preset: StorePreset): void {
     clearInlineError();
-    storeNameInput.value = preset.data.store_name;
-    storeTypeSelect.value = preset.data.store_type;
-    audienceInput.value = preset.data.target_audience;
-    toneSelect.value = preset.data.promo_tone;
+    if (storeNameInput) storeNameInput.value = preset.data.store_name;
+    if (storeTypeSelect) storeTypeSelect.value = preset.data.store_type;
+    if (audienceInput) audienceInput.value = preset.data.target_audience;
+    if (toneSelect) toneSelect.value = preset.data.promo_tone;
 
     itemsContainer.replaceChildren();
     for (const item of preset.data.items) {
@@ -222,7 +347,6 @@ export function setupInventoryForm(
     announce(`Loaded ${preset.label} sample inventory (${preset.data.items.length} items).`);
   }
 
-  // Render 1-click preset buttons
   presetsContainer.replaceChildren();
   for (const preset of STORE_PRESETS) {
     const btn = document.createElement('button');
@@ -233,26 +357,26 @@ export function setupInventoryForm(
     presetsContainer.appendChild(btn);
   }
 
-  // Wire Add Item button
   addItemBtn.addEventListener('click', () => {
     clearInlineError();
-    const count = itemsContainer.querySelectorAll('.inventory-row').length;
-    if (count >= 20) {
+    if (itemsContainer.querySelectorAll('.inventory-row').length >= 20) {
       showInlineError('Maximum of 20 items per batch reached.');
       return;
     }
     const newRow = createInventoryRowElement(undefined, handleRemoveRow);
     itemsContainer.appendChild(newRow);
-    const nameInput = newRow.querySelector<HTMLInputElement>('input[name="item_name"]');
-    nameInput?.focus();
+    newRow.querySelector<HTMLInputElement>('input[name="item_name"]')?.focus();
     announce('Added a new inventory item row.');
   });
 
-  // Load first preset by default so the landing page is immediately demo-ready
-  applyPreset(STORE_PRESETS[0]);
+  const matchedPreset = STORE_PRESETS.find((p) => p.id === initialPresetId) ?? STORE_PRESETS[0];
+  applyPreset(matchedPreset);
 
   function collectAndValidate(): TriageRequest | null {
     clearInlineError();
+    if (!storeNameInput || !storeTypeSelect || !audienceInput || !toneSelect) {
+      return null;
+    }
 
     const storeName = storeNameInput.value.trim();
     if (!storeName) {
@@ -260,78 +384,25 @@ export function setupInventoryForm(
       return null;
     }
 
-    const audience = audienceInput.value.trim() || 'Neighborhood families and regulars';
     const rows = Array.from(itemsContainer.querySelectorAll<HTMLElement>('.inventory-row'));
-
     if (rows.length === 0) {
       showInlineError('Please add at least one inventory item.');
       return null;
     }
 
     const items: InventoryItemInput[] = [];
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const nameInput = row.querySelector<HTMLInputElement>('input[name="item_name"]')!;
-      const qtyInput = row.querySelector<HTMLInputElement>('input[name="quantity"]')!;
-      const priceInput = row.querySelector<HTMLInputElement>('input[name="original_price"]')!;
-      const expiryInput = row.querySelector<HTMLInputElement>('input[name="days_until_expiry"]')!;
-      const idleInput = row.querySelector<HTMLInputElement>('input[name="days_idle"]')!;
-      const fastInput = row.querySelector<HTMLInputElement>('input[name="is_fast_moving"]')!;
-
-      const itemName = nameInput.value.trim();
-      if (!itemName) {
-        showInlineError(`Item #${i + 1}: Name is required.`, nameInput);
+    for (let i = 0; i < rows.length; i += 1) {
+      const parsed = parseInventoryRow(rows[i], i, showInlineError);
+      if (!parsed) {
         return null;
       }
-
-      const quantity = Number(qtyInput.value);
-      if (!Number.isInteger(quantity) || quantity < 0 || quantity > 100000) {
-        showInlineError(`Item "${itemName}": Quantity must be a whole number (0-100,000).`, qtyInput);
-        return null;
-      }
-
-      const price = Number(priceInput.value);
-      if (Number.isNaN(price) || price <= 0 || price > 1000000) {
-        showInlineError(`Item "${itemName}": Price must be greater than 0.`, priceInput);
-        return null;
-      }
-
-      let daysUntilExpiry: number | null = null;
-      if (expiryInput.value.trim() !== '') {
-        const exp = Number(expiryInput.value);
-        if (!Number.isInteger(exp) || exp < 0 || exp > 3650) {
-          showInlineError(
-            `Item "${itemName}": Days to expiry must be a whole number (0-3650).`,
-            expiryInput
-          );
-          return null;
-        }
-        daysUntilExpiry = exp;
-      }
-
-      const daysIdle = Number(idleInput.value || '0');
-      if (!Number.isInteger(daysIdle) || daysIdle < 0 || daysIdle > 3650) {
-        showInlineError(
-          `Item "${itemName}": Days idle must be a whole number (0-3650).`,
-          idleInput
-        );
-        return null;
-      }
-
-      items.push({
-        name: itemName,
-        quantity,
-        days_until_expiry: daysUntilExpiry,
-        original_price: price,
-        is_fast_moving: fastInput.checked,
-        days_idle: daysIdle,
-      });
+      items.push(parsed);
     }
 
     return {
       store_name: storeName,
       store_type: storeTypeSelect.value as StoreType,
-      target_audience: audience,
+      target_audience: audienceInput.value.trim() || 'Neighborhood families and regulars',
       promo_tone: toneSelect.value as PromoTone,
       items,
     };

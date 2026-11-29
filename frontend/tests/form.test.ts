@@ -131,4 +131,22 @@ describe('Inventory Form Controller', () => {
     expect(dom.inlineErrorEl.hidden).toBe(false);
     expect(dom.inlineErrorEl.textContent).toContain('Maximum of 20 items');
   });
+
+  it('loads a specific preset when initialPresetId is provided', () => {
+    const dom = setupDom();
+    const controller = setupInventoryForm(
+      dom.formEl,
+      dom.itemsContainer,
+      dom.presetsContainer,
+      dom.addItemBtn,
+      dom.inlineErrorEl,
+      dom.announceSpy,
+      'grocery'
+    );
+
+    const payload = controller.collectAndValidate();
+    expect(payload).not.toBeNull();
+    expect(payload?.store_name).toBe('Sharma Fresh Mart');
+    expect(payload?.store_type).toBe('grocery');
+  });
 });
