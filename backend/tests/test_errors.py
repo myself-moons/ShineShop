@@ -1,8 +1,8 @@
 """Tests for generic error handling and standard envelope format."""
 
-from app.main import create_app
-from app.security import get_rate_limiter
 from fastapi.testclient import TestClient
+
+from app.main import create_app
 
 
 def test_404_returns_standard_error_envelope(client: TestClient):
@@ -16,8 +16,7 @@ def test_404_returns_standard_error_envelope(client: TestClient):
 
 
 def test_500_returns_generic_error_without_stack_trace(monkeypatch):
-    """Unhandled exceptions must return 500 INTERNAL without leaking details."""
-    get_rate_limiter().reset()
+    """Unhandled exceptions must return 500 INTERNAL with security headers and no details."""
 
     def boom(_items):
         raise RuntimeError("secret-db-connection-string-leaked")
@@ -42,6 +41,7 @@ def test_500_returns_generic_error_without_stack_trace(monkeypatch):
         response = test_client.post("/api/triage", json=payload)
 
     assert response.status_code == 500
+    assert response.headers["x-content-type-options"] == "nosniff"
     data = response.json()
     assert data["error"]["code"] == "INTERNAL"
     assert "secret-db-connection-string-leaked" not in response.text

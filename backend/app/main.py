@@ -15,7 +15,13 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.config import get_settings
 from app.routes import health, triage
 from app.schemas import ErrorDetail, ErrorResponse
-from app.security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
+from app.security import (
+    RequestSizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+    SlidingWindowRateLimiter,
+    apply_security_headers,
+)
+from app.services.llm import PromoCache, create_genai_client
 
 logger = logging.getLogger(__name__)
 
@@ -82,10 +88,12 @@ async def generic_exception_handler(_request: Request, exc: Exception) -> JSONRe
             message="An unexpected server error occurred. Please try again later.",
         )
     )
-    return JSONResponse(
+    response = JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content=payload.model_dump(),
     )
+    apply_security_headers(response)
+    return response
 
 
 def _register_exception_handlers(app: FastAPI) -> None:
@@ -95,9 +103,11 @@ def _register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(Exception, generic_exception_handler)
 
 
-def _mount_static_frontend(app: FastAPI) -> None:
+def _mount_static_frontend(app: FastAPI, dist_dir: Path | None = None) -> None:
     """Serve the built Vite static bundle at root when present."""
-    frontend_dist = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+    frontend_dist = dist_dir or (
+        Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+    )
     if frontend_dist.is_dir():
         app.mount(
             "/",
@@ -114,13 +124,21 @@ def create_app() -> FastAPI:
         title="ShineShop API",
         description="AI-Powered Inventory & Hyperlocal Promo Assistant",
         version="1.0.0",
-        docs_url="/api/docs",
-        redoc_url="/api/redoc",
-        openapi_url="/api/openapi.json",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
         lifespan=lifespan,
     )
 
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.state.promo_cache = PromoCache()
+    app.state.rate_limiter = SlidingWindowRateLimiter()
+    app.state.genai_client = (
+        create_genai_client(settings.gemini_api_key)
+        if settings.gemini_api_key and not settings.testing
+        else None
+    )
+
+    # Middleware order: SecurityHeadersMiddleware added last so it wraps all responses (including 413)
     app.add_middleware(RequestSizeLimitMiddleware)
     app.add_middleware(
         CORSMiddleware,
@@ -129,6 +147,7 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type", "Accept"],
     )
+    app.add_middleware(SecurityHeadersMiddleware)
 
     app.include_router(health.router)
     app.include_router(triage.router)

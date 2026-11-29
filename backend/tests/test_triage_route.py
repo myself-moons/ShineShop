@@ -1,11 +1,11 @@
 """Integration tests for POST /api/triage endpoint."""
 
+from fastapi.testclient import TestClient
+
 from app.main import create_app
 from app.routes.triage import get_promo_service
 from app.schemas import PromoCopy
-from app.security import get_rate_limiter
 from app.services.llm import UpstreamError
-from fastapi.testclient import TestClient
 
 
 class FakePromoService:
@@ -57,7 +57,6 @@ def _valid_payload() -> dict:
 
 def test_triage_route_happy_path():
     """POST /api/triage should return 200 with summary, triage items, and promos."""
-    get_rate_limiter().reset()
     app = create_app()
     app.dependency_overrides[get_promo_service] = lambda: FakePromoService()
 
@@ -75,12 +74,11 @@ def test_triage_route_happy_path():
 
 def test_triage_route_validation_error():
     """Invalid payloads should return 422 VALIDATION_ERROR with field messages."""
-    get_rate_limiter().reset()
     app = create_app()
     app.dependency_overrides[get_promo_service] = lambda: FakePromoService()
 
     bad_payload = _valid_payload()
-    bad_payload["items"] = []  # min_length=1 violated
+    bad_payload["items"] = []
 
     with TestClient(app) as client:
         response = client.post("/api/triage", json=bad_payload)
@@ -93,7 +91,6 @@ def test_triage_route_validation_error():
 
 def test_triage_route_upstream_error_502():
     """Upstream failure should return 502 UPSTREAM_ERROR without leaking internals."""
-    get_rate_limiter().reset()
     app = create_app()
     app.dependency_overrides[get_promo_service] = lambda: FakePromoService(
         error=UpstreamError("AI service temporarily unavailable.", is_timeout=False)
@@ -109,7 +106,6 @@ def test_triage_route_upstream_error_502():
 
 def test_triage_route_upstream_timeout_504():
     """Upstream timeout should return 504 UPSTREAM_ERROR."""
-    get_rate_limiter().reset()
     app = create_app()
     app.dependency_overrides[get_promo_service] = lambda: FakePromoService(
         error=UpstreamError("AI promotion generator timed out.", is_timeout=True)
@@ -126,7 +122,6 @@ def test_triage_route_upstream_timeout_504():
 def test_triage_route_rate_limit_429(monkeypatch):
     """Exceeding RATE_LIMIT requests in window should return 429 with Retry-After."""
     monkeypatch.setenv("RATE_LIMIT", "2")
-    get_rate_limiter().reset()
     app = create_app()
     app.dependency_overrides[get_promo_service] = lambda: FakePromoService()
 
@@ -140,9 +135,8 @@ def test_triage_route_rate_limit_429(monkeypatch):
     assert third.json()["error"]["code"] == "RATE_LIMITED"
 
 
-def test_triage_route_oversized_payload_413():
-    """Payloads > 64 KB must be rejected with 413 VALIDATION_ERROR."""
-    get_rate_limiter().reset()
+def test_triage_route_oversized_payload_413_has_security_headers():
+    """Payloads > 64 KB must be rejected with 413 and still include security headers."""
     app = create_app()
     app.dependency_overrides[get_promo_service] = lambda: FakePromoService()
 
@@ -154,3 +148,5 @@ def test_triage_route_oversized_payload_413():
 
     assert response.status_code == 413
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"

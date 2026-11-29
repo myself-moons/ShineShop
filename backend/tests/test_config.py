@@ -1,6 +1,7 @@
 """Tests for configuration validation and fail-fast behavior."""
 
 import pytest
+
 from app.config import Settings
 
 

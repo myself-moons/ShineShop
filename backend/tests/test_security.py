@@ -2,9 +2,10 @@
 
 from types import SimpleNamespace
 
+from fastapi.testclient import TestClient
+
 from app.main import create_app
 from app.security import SlidingWindowRateLimiter, get_client_ip
-from fastapi.testclient import TestClient
 
 
 def test_invalid_content_length_header_rejected():

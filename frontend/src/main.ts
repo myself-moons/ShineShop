@@ -47,17 +47,14 @@ function initApp(): void {
 
   function announceStatus(message: string): void {
     liveEl.textContent = message;
-    liveEl.hidden = !message;
   }
 
   function showErrorBanner(message: string): void {
     errEl.textContent = message;
-    errEl.hidden = false;
   }
 
   function clearErrorBanner(): void {
     errEl.textContent = '';
-    errEl.hidden = true;
   }
 
   const formController = setupInventoryForm(

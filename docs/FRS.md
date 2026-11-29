@@ -107,8 +107,8 @@
     {
       "name": "Greek Yogurt Cups (Pack of 4)",
       "status": "URGENT_CLEARANCE",
-      "recommended_discount_pct": 35,
-      "action_advice": "Sell within 48 hours. Offer 35% off or pair with breakfast cereal."
+      "recommended_discount_pct": 30,
+      "action_advice": "Expires within 2 days (12 units left). Launch a 30% flash clearance or combo deal today."
     },
     {
       "name": "Organic Whole Milk 1L",

@@ -35,11 +35,6 @@ class Settings(BaseSettings):
         alias="RATE_LIMIT",
         description="Maximum requests per minute per IP on AI endpoint.",
     )
-    port: int = Field(
-        default=8000,
-        alias="PORT",
-        description="Server listening port.",
-    )
     testing: bool = Field(
         default=False,
         alias="TESTING",

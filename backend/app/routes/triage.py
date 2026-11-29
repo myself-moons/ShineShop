@@ -13,18 +13,30 @@ from app.schemas import (
     TriageRequest,
     TriageResponse,
 )
-from app.security import get_client_ip, get_rate_limiter
-from app.services.llm import GeminiPromoService, UpstreamError
+from app.security import SlidingWindowRateLimiter, get_client_ip
+from app.services.llm import GeminiPromoService, PromoCache, UpstreamError
 from app.services.triage import run_triage
 
 router = APIRouter(prefix="/api", tags=["triage"])
 
 
 def get_promo_service(
+    request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> GeminiPromoService:
-    """Dependency provider for GeminiPromoService."""
-    return GeminiPromoService(settings=settings)
+    """Dependency provider reusing app-scoped Gemini client and promo cache."""
+    cache: PromoCache | None = getattr(request.app.state, "promo_cache", None)
+    client = getattr(request.app.state, "genai_client", None)
+    return GeminiPromoService(settings=settings, client=client, cache=cache)
+
+
+def get_app_rate_limiter(request: Request) -> SlidingWindowRateLimiter:
+    """Dependency provider returning app-scoped rate limiter."""
+    limiter: SlidingWindowRateLimiter | None = getattr(request.app.state, "rate_limiter", None)
+    if limiter is None:
+        limiter = SlidingWindowRateLimiter()
+        request.app.state.rate_limiter = limiter
+    return limiter
 
 
 @router.post("/triage", response_model=TriageResponse)
@@ -33,9 +45,9 @@ async def triage_and_generate_promos(
     payload: TriageRequest,
     settings: Annotated[Settings, Depends(get_settings)],
     promo_service: Annotated[GeminiPromoService, Depends(get_promo_service)],
+    limiter: Annotated[SlidingWindowRateLimiter, Depends(get_app_rate_limiter)],
 ) -> TriageResponse | JSONResponse:
     """Run deterministic inventory triage and generate hyperlocal promotions via Gemini."""
-    limiter = get_rate_limiter()
     client_ip = get_client_ip(request)
     allowed, retry_after = limiter.check(client_ip, settings.rate_limit)
 

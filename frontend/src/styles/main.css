@@ -541,6 +541,11 @@ input[aria-invalid="true"] {
   font-weight: 600;
 }
 
+.status-banner:empty,
+.error-banner:empty {
+  display: none;
+}
+
 /* Results Section */
 .results-meta {
   font-size: 0.9rem;

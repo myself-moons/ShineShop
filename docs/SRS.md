@@ -100,7 +100,7 @@ Cloud Run container ── FastAPI ── validation / rate limit / security hea
 - NFR-SEC-7: Pinned dependencies; small surface area.
 
 ### 6.3 Efficiency (NFR-EFF)
-- NFR-EFF-1: 15s timeout and single retry on Gemini API calls.
+- NFR-EFF-1: 12s timeout per attempt and single bounded retry on transient Gemini calls.
 - NFR-EFF-2: Capped `max_output_tokens` (800 tokens max) and structured JSON output.
 - NFR-EFF-3: In-memory cache for identical inventory requests.
 - NFR-EFF-4: Multi-stage Dockerfile based on `python:3.12-slim` keeping production image compact.

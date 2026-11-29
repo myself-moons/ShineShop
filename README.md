@@ -34,7 +34,7 @@ Independent local businesses—such as neighborhood grocery stores, bakeries, ph
   index.html + JS                          └──► Gemini API (google-genai SDK, server-side key)
 ```
 
-- **Frontend:** TypeScript (`strict` mode), Vite, plain semantic HTML/CSS, WCAG 2.1 AA compliant, Light/Dark theme support.
+- **Frontend:** TypeScript (`strict` mode), Vite, plain semantic HTML/CSS, WCAG 2.1 AA-minded accessibility, Light/Dark theme support.
 - **Backend:** Python 3.12, FastAPI, Pydantic v2, Uvicorn, `google-genai` SDK.
 - **Deployment:** Single multi-stage Docker container running on Google Cloud Run (`/` serves the frontend, `/api/*` serves the backend).
 
@@ -71,7 +71,7 @@ cp .env.example .env
 python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 # Linux/macOS: source .venv/bin/activate
-pip install -r backend/requirements.txt
+pip install -r backend/requirements-dev.txt
 python -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
 Health check: `http://localhost:8000/api/health`
@@ -88,7 +88,7 @@ Open `http://localhost:5173` in your browser.
 
 ## 5. Running Tests
 
-### Backend Tests & Lint (`pytest` — 38 tests, 98.08% coverage)
+### Backend Tests & Lint (`pytest` — 38 tests, 98.18% coverage)
 All backend tests mock the Gemini client and run offline with no API key:
 ```bash
 python -m pytest -c backend/pytest.ini backend
@@ -124,7 +124,7 @@ Open `http://localhost:8000` to view both the UI and API.
 ## 7. Security & Accessibility Highlights
 
 - **Server-Side Keys Only:** Secrets live in Secret Manager / `.env` (never in the browser or git history).
-- **Strict Security Headers:** CSP (`script-src 'self'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`.
+- **Strict Security Headers:** CSP (`script-src 'self'; style-src 'self'; frame-ancestors 'none'; object-src 'none'`), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`.
 - **Abuse Protection:** Strict Pydantic v2 input validation, 64 KB payload limit (`413`), and sliding-window IP rate limiting (`429` + `Retry-After`).
-- **Prompt-Injection Defense:** User text is isolated inside `<user_input>...</user_input>` tags, model output is validated against a JSON schema, and the UI renders text strictly via `textContent` (never `innerHTML`).
-- **WCAG 2.1 AA Accessibility:** Skip-to-content link, keyboard navigation with visible focus rings, `aria-live` status updates, > 4.5:1 contrast, mobile support down to 320px, and zero-flicker Light/Dark theme switching.
+- **Prompt-Injection Defense:** User text is isolated inside `<user_input>...</user_input>` tags (case-insensitive sanitization), sale prices are computed deterministically, model output is validated against a JSON schema, and the UI renders text strictly via `textContent` (never `innerHTML`).
+- **WCAG 2.1 AA-Minded Accessibility:** Skip-to-content link, keyboard navigation with visible focus rings, `aria-live` status updates, > 4.5:1 contrast, mobile support down to 320px, and zero-flicker Light/Dark theme switching.

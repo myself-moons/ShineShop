@@ -12,30 +12,40 @@ from app.schemas import ErrorDetail, ErrorResponse
 
 MAX_BODY_BYTES = 64 * 1024  # 64 KB limit for JSON API payloads
 
+_CSP_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self'; "
+    "img-src 'self' data:; "
+    "font-src 'self'; "
+    "connect-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none';"
+)
+
+
+def apply_security_headers(response: Response) -> Response:
+    """Attach strict HTTP security headers to a response."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Permissions-Policy"] = (
+        "accelerometer=(), camera=(), geolocation=(), gyroscope=(), "
+        "magnetometer=(), microphone=(), payment=(), usb=()"
+    )
+    response.headers["Content-Security-Policy"] = _CSP_POLICY
+    return response
+
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Adds robust security headers to all HTTP responses."""
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         response = await call_next(request)
-
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = (
-            "accelerometer=(), camera=(), geolocation=(), gyroscope=(), "
-            "magnetometer=(), microphone=(), payment=(), usb=()"
-        )
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; "
-            "script-src 'self'; "
-            "style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; "
-            "font-src 'self'; "
-            "connect-src 'self';"
-        )
-
-        return response
+        return apply_security_headers(response)
 
 
 class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
@@ -54,7 +64,6 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
             except ValueError:
                 return self._oversized_response()
 
-        # Also check actual body size for chunked requests on POST/PUT/PATCH
         if request.method in ("POST", "PUT", "PATCH"):
             body = await request.body()
             if len(body) > self.max_bytes:
@@ -116,18 +125,6 @@ class SlidingWindowRateLimiter:
 
         timestamps.append(now)
         return True, 0
-
-    def reset(self) -> None:
-        """Clear all tracked request timestamps."""
-        self._requests.clear()
-
-
-_rate_limiter = SlidingWindowRateLimiter()
-
-
-def get_rate_limiter() -> SlidingWindowRateLimiter:
-    """Return the shared sliding-window rate limiter."""
-    return _rate_limiter
 
 
 def get_client_ip(request: Request) -> str:
