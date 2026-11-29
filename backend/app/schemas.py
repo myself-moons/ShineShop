@@ -1,7 +1,7 @@
 """Pydantic v2 schemas for request, response, and error payloads."""
 
 from enum import Enum
-from typing import Dict, List, Optional
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -45,7 +45,7 @@ class InventoryItemInput(BaseModel):
         le=100000,
         description="Units currently in stock.",
     )
-    days_until_expiry: Optional[int] = Field(
+    days_until_expiry: int | None = Field(
         default=None,
         ge=0,
         le=3650,
@@ -94,7 +94,7 @@ class TriageRequest(BaseModel):
         max_length=120,
         description="Target local customer segment.",
     )
-    items: List[InventoryItemInput] = Field(
+    items: list[InventoryItemInput] = Field(
         min_length=1,
         max_length=20,
         description="List of 1 to 20 inventory items to triage.",
@@ -165,7 +165,7 @@ class TriageResponse(BaseModel):
     """Complete response payload for POST /api/triage."""
 
     summary: TriageSummary
-    triage_items: List[TriageItemResult]
+    triage_items: list[TriageItemResult]
     promotions: PromoCopy
     meta: TriageMeta
 
@@ -183,7 +183,7 @@ class ErrorDetail(BaseModel):
 
     code: str = Field(description="Error code identifier")
     message: str = Field(description="Human-readable error description")
-    fields: Optional[Dict[str, str]] = Field(
+    fields: dict[str, str] | None = Field(
         default=None, description="Field-specific error messages"
     )
 

@@ -6,7 +6,7 @@ import json
 import logging
 import time
 from collections import OrderedDict
-from typing import Any, List, Optional, Tuple
+from typing import Any
 
 from google import genai
 from google.genai import errors as genai_errors
@@ -52,10 +52,10 @@ def sanitize_delimiter(value: str) -> str:
 
 
 def build_prompt_payload(
-    request: TriageRequest, triage_items: List[TriageItemResult]
+    request: TriageRequest, triage_items: list[TriageItemResult]
 ) -> str:
     """Build a structured, delimited prompt payload from validated request and triage."""
-    lines: List[str] = [
+    lines: list[str] = [
         f"Store Name: {sanitize_delimiter(request.store_name)}",
         f"Store Type: {request.store_type.value}",
         f"Target Audience: {sanitize_delimiter(request.target_audience)}",
@@ -90,11 +90,11 @@ class PromoCache:
     def __init__(
         self, max_entries: int = MAX_CACHE_ENTRIES, ttl_seconds: float = CACHE_TTL_SECONDS
     ) -> None:
-        self._store: OrderedDict[str, Tuple[float, PromoCopy]] = OrderedDict()
+        self._store: OrderedDict[str, tuple[float, PromoCopy]] = OrderedDict()
         self._max_entries = max_entries
         self._ttl_seconds = ttl_seconds
 
-    def get(self, key: str) -> Optional[PromoCopy]:
+    def get(self, key: str) -> PromoCopy | None:
         """Return cached PromoCopy if present and not expired."""
         entry = self._store.get(key)
         if entry is None:
@@ -126,7 +126,7 @@ def get_promo_cache() -> PromoCache:
     return _promo_cache
 
 
-def compute_cache_key(request: TriageRequest, triage_items: List[TriageItemResult]) -> str:
+def compute_cache_key(request: TriageRequest, triage_items: list[TriageItemResult]) -> str:
     """Compute a deterministic hash key for caching identical requests."""
     payload = {
         "request": request.model_dump(mode="json"),
@@ -147,8 +147,8 @@ class GeminiPromoService:
     def __init__(
         self,
         settings: Settings,
-        client: Optional[Any] = None,
-        cache: Optional[PromoCache] = None,
+        client: Any | None = None,
+        cache: PromoCache | None = None,
     ) -> None:
         self._settings = settings
         self._client = client
@@ -162,8 +162,8 @@ class GeminiPromoService:
         return self._client
 
     async def generate_promotions(
-        self, request: TriageRequest, triage_items: List[TriageItemResult]
-    ) -> Tuple[PromoCopy, bool, int]:
+        self, request: TriageRequest, triage_items: list[TriageItemResult]
+    ) -> tuple[PromoCopy, bool, int]:
         """Generate promotional copy for triaged inventory.
 
         Returns:
@@ -189,7 +189,7 @@ class GeminiPromoService:
         )
 
         client = self._get_client()
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         # Attempt initial call + 1 retry on transient/parse failure
         for attempt in range(2):
@@ -217,7 +217,7 @@ class GeminiPromoService:
                 )
                 return promo_copy, False, latency_ms
 
-            except (asyncio.TimeoutError, TimeoutError) as exc:
+            except TimeoutError as exc:
                 last_error = exc
                 logger.warning("Gemini request timed out on attempt %d", attempt + 1)
                 if attempt == 1:

@@ -2,7 +2,6 @@
 
 import time
 from collections import defaultdict, deque
-from typing import Deque, Dict, Tuple
 
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
@@ -85,9 +84,9 @@ class SlidingWindowRateLimiter:
 
     def __init__(self, window_seconds: int = 60) -> None:
         self.window_seconds = window_seconds
-        self._requests: Dict[str, Deque[float]] = defaultdict(deque)
+        self._requests: dict[str, deque[float]] = defaultdict(deque)
 
-    def check(self, client_ip: str, limit: int) -> Tuple[bool, int]:
+    def check(self, client_ip: str, limit: int) -> tuple[bool, int]:
         """Check whether client_ip is within limit.
 
         Returns:

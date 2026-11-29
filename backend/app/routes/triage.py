@@ -1,5 +1,7 @@
 """API router for stock triage and hyperlocal promotion generation."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 
@@ -18,7 +20,9 @@ from app.services.triage import run_triage
 router = APIRouter(prefix="/api", tags=["triage"])
 
 
-def get_promo_service(settings: Settings = Depends(get_settings)) -> GeminiPromoService:
+def get_promo_service(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> GeminiPromoService:
     """Dependency provider for GeminiPromoService."""
     return GeminiPromoService(settings=settings)
 
@@ -27,8 +31,8 @@ def get_promo_service(settings: Settings = Depends(get_settings)) -> GeminiPromo
 async def triage_and_generate_promos(
     request: Request,
     payload: TriageRequest,
-    settings: Settings = Depends(get_settings),
-    promo_service: GeminiPromoService = Depends(get_promo_service),
+    settings: Annotated[Settings, Depends(get_settings)],
+    promo_service: Annotated[GeminiPromoService, Depends(get_promo_service)],
 ) -> TriageResponse | JSONResponse:
     """Run deterministic inventory triage and generate hyperlocal promotions via Gemini."""
     limiter = get_rate_limiter()

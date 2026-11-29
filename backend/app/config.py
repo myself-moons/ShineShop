@@ -1,7 +1,7 @@
 """Application configuration with fail-fast validation."""
 
 from functools import lru_cache
-from typing import List
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -48,18 +48,20 @@ class Settings(BaseSettings):
 
     @field_validator("gemini_api_key")
     @classmethod
-    def validate_api_key(cls, value: str, info) -> str:
-        """Ensure API key is present unless running in test mode."""
-        # Clean whitespace
-        v = value.strip()
-        return v
+    def validate_api_key(cls, value: str) -> str:
+        """Trim surrounding whitespace from API key."""
+        return value.strip()
 
     @property
-    def cors_origins(self) -> List[str]:
-        """Parse comma-separated origins into a list."""
-        if not self.allowed_origins:
-            return ["*"]
-        return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+    def cors_origins(self) -> list[str]:
+        """Parse comma-separated origins into a restrictive list."""
+        if not self.allowed_origins.strip():
+            return []
+        return [
+            origin.strip()
+            for origin in self.allowed_origins.split(",")
+            if origin.strip() and origin.strip() != "*"
+        ]
 
     def check_ready(self) -> None:
         """Fail fast if required configuration is missing in production."""
@@ -70,8 +72,7 @@ class Settings(BaseSettings):
             )
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     """Return cached application settings singleton."""
-    settings = Settings()
-    return settings
+    return Settings()

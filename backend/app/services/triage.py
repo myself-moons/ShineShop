@@ -4,7 +4,7 @@ Classifies inventory items into urgent clearance, dead stock, restock alerts,
 or healthy stock without needing LLM calls.
 """
 
-from typing import List, Tuple
+
 from app.schemas import (
     InventoryItemInput,
     TriageItemResult,
@@ -90,8 +90,8 @@ def classify_item(item: InventoryItemInput) -> TriageItemResult:
 
 
 def run_triage(
-    items: List[InventoryItemInput],
-) -> Tuple[TriageSummary, List[TriageItemResult]]:
+    items: list[InventoryItemInput],
+) -> tuple[TriageSummary, list[TriageItemResult]]:
     """Run deterministic triage across all submitted inventory items."""
     results = [classify_item(item) for item in items]
 

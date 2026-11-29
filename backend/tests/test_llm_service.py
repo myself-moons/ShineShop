@@ -1,12 +1,10 @@
 """Unit tests for GeminiPromoService with mocked Gemini client."""
 
-import asyncio
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from app.config import Settings
 from app.schemas import InventoryItemInput, PromoTone, StoreType, TriageRequest
 from app.services.llm import (
@@ -137,7 +135,7 @@ async def test_generate_promotions_fails_after_two_malformed_responses():
 @pytest.mark.asyncio
 async def test_generate_promotions_timeout_raises_upstream_timeout():
     """Service should map asyncio.TimeoutError to UpstreamError(is_timeout=True)."""
-    mock_client = _mock_client([asyncio.TimeoutError(), asyncio.TimeoutError()])
+    mock_client = _mock_client([TimeoutError(), TimeoutError()])
     settings = Settings(GEMINI_API_KEY="mock-key", TESTING=True)
     service = GeminiPromoService(settings=settings, client=mock_client, cache=PromoCache())
 
@@ -147,3 +145,69 @@ async def test_generate_promotions_timeout_raises_upstream_timeout():
     with pytest.raises(UpstreamError) as exc_info:
         await service.generate_promotions(req, triage_items)
     assert exc_info.value.is_timeout is True
+
+
+def test_promo_cache_eviction_and_expiration(monkeypatch):
+    """PromoCache should evict oldest entries at capacity and expire stale ones."""
+    from app.schemas import PromoCopy
+
+    fake_time = [100.0]
+    monkeypatch.setattr("app.services.llm.time.monotonic", lambda: fake_time[0])
+
+    cache = PromoCache(max_entries=2, ttl_seconds=10.0)
+    copy1 = PromoCopy(
+        whatsapp_message="Deal 1 today only!",
+        instore_chalkboard="DEAL 1",
+        bundle_suggestion="Bundle 1",
+    )
+    copy2 = PromoCopy(
+        whatsapp_message="Deal 2 today only!",
+        instore_chalkboard="DEAL 2",
+        bundle_suggestion="Bundle 2",
+    )
+    copy3 = PromoCopy(
+        whatsapp_message="Deal 3 today only!",
+        instore_chalkboard="DEAL 3",
+        bundle_suggestion="Bundle 3",
+    )
+
+    cache.set("k1", copy1)
+    cache.set("k2", copy2)
+    cache.set("k3", copy3)  # Evicts k1
+
+    assert cache.get("k1") is None
+    assert cache.get("k2") == copy2
+
+    # Advance past TTL
+    fake_time[0] += 15.0
+    assert cache.get("k2") is None
+
+    cache.clear()
+    assert cache.get("k3") is None
+
+
+@pytest.mark.asyncio
+async def test_generate_promotions_missing_api_key():
+    """Service should raise UpstreamError if key is absent at call time."""
+    settings = Settings(GEMINI_API_KEY="", TESTING=True)
+    service = GeminiPromoService(settings=settings, client=None, cache=PromoCache())
+
+    req = _sample_request()
+    _, triage_items = run_triage(req.items)
+
+    with pytest.raises(UpstreamError, match="not configured"):
+        await service.generate_promotions(req, triage_items)
+
+
+@pytest.mark.asyncio
+async def test_generate_promotions_unexpected_exception():
+    """Service should wrap unexpected SDK failures into generic UpstreamError."""
+    mock_client = _mock_client([RuntimeError("boom"), RuntimeError("boom")])
+    settings = Settings(GEMINI_API_KEY="mock-key", TESTING=True)
+    service = GeminiPromoService(settings=settings, client=mock_client, cache=PromoCache())
+
+    req = _sample_request()
+    _, triage_items = run_triage(req.items)
+
+    with pytest.raises(UpstreamError, match="Failed to communicate"):
+        await service.generate_promotions(req, triage_items)

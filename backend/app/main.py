@@ -1,20 +1,20 @@
 """Main FastAPI application factory and entry point."""
 
 import logging
-from pathlib import Path
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+from pathlib import Path
 
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_settings
 from app.routes import health, triage
-from app.schemas import ErrorResponse, ErrorDetail
+from app.schemas import ErrorDetail, ErrorResponse
 from app.security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
 
 logger = logging.getLogger(__name__)
@@ -47,13 +47,13 @@ def create_app() -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestSizeLimitMiddleware)
 
-    # 2. CORS Middleware
+    # 2. CORS Middleware (restrictive: no wildcard, no credentials)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["*"],
+        allow_headers=["Content-Type", "Accept"],
     )
 
     # 3. Include Routers
@@ -108,6 +108,7 @@ def create_app() -> FastAPI:
     async def generic_exception_handler(
         request: Request, exc: Exception
     ) -> JSONResponse:
+        logger.error("Unhandled server exception: %s", type(exc).__name__)
         payload = ErrorResponse(
             error=ErrorDetail(
                 code="INTERNAL",

@@ -1,12 +1,11 @@
 """Integration tests for POST /api/triage endpoint."""
 
-from fastapi.testclient import TestClient
-
 from app.main import create_app
 from app.routes.triage import get_promo_service
 from app.schemas import PromoCopy
 from app.security import get_rate_limiter
 from app.services.llm import UpstreamError
+from fastapi.testclient import TestClient
 
 
 class FakePromoService:
