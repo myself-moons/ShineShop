@@ -20,10 +20,10 @@ def test_invalid_content_length_header_rejected():
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
-def test_get_client_ip_prefers_x_forwarded_for():
-    """get_client_ip should extract the first IP from X-Forwarded-For."""
+def test_get_client_ip_prefers_rightmost_x_forwarded_for():
+    """get_client_ip should extract the rightmost IP from X-Forwarded-For to prevent spoofing."""
     fake_req = SimpleNamespace(
-        headers={"x-forwarded-for": "203.0.113.10, 10.0.0.1"},
+        headers={"x-forwarded-for": "198.51.100.99, 203.0.113.10"},
         client=SimpleNamespace(host="127.0.0.1"),
     )
     assert get_client_ip(fake_req) == "203.0.113.10"
@@ -44,3 +44,21 @@ def test_rate_limiter_disabled_when_limit_zero():
     allowed, retry_after = limiter.check("1.2.3.4", limit=0)
     assert allowed is True
     assert retry_after == 0
+
+
+def test_rate_limiter_prunes_stale_ips(monkeypatch):
+    """Rate limiter should prune expired IP entries when reaching max_tracked_ips."""
+    now = [100.0]
+    monkeypatch.setattr("app.security.time.monotonic", lambda: now[0])
+
+    limiter = SlidingWindowRateLimiter(window_seconds=60, max_tracked_ips=2)
+    limiter.check("10.0.0.1", limit=5)
+    limiter.check("10.0.0.2", limit=5)
+
+    # Advance past window so previous IPs become stale
+    now[0] += 65.0
+    limiter.check("10.0.0.3", limit=5)
+
+    assert "10.0.0.1" not in limiter._requests
+    assert "10.0.0.2" not in limiter._requests
+    assert "10.0.0.3" in limiter._requests

@@ -15,6 +15,8 @@
   --color-text-muted: #334155;      /* 10.3:1 on white */
   --color-primary: #1e40af;         /* 8.7:1 with white text */
   --color-primary-hover: #1e3a8a;
+  --color-brand-text: #1e40af;
+  --color-outline-text: #1e40af;
   --color-focus: #0284c7;
 
   --color-btn-sec-bg: #e2e8f0;
@@ -58,6 +60,8 @@
   --color-text-muted: #cbd5e1;      /* 11.2:1 on #0b0f19 */
   --color-primary: #2563eb;         /* High contrast button bg */
   --color-primary-hover: #1d4ed8;
+  --color-brand-text: #60a5fa;      /* 6.7:1 on #131b2e */
+  --color-outline-text: #60a5fa;
   --color-focus: #38bdf8;
 
   --color-btn-sec-bg: #1e293b;
@@ -97,6 +101,8 @@
     --color-text-muted: #cbd5e1;
     --color-primary: #2563eb;
     --color-primary-hover: #1d4ed8;
+    --color-brand-text: #60a5fa;
+    --color-outline-text: #60a5fa;
     --color-focus: #38bdf8;
 
     --color-btn-sec-bg: #1e293b;
@@ -218,12 +224,8 @@ body {
 .brand-title {
   font-size: 1.4rem;
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--color-brand-text);
   letter-spacing: -0.02em;
-}
-
-[data-theme="dark"] .brand-title {
-  color: #60a5fa;
 }
 
 .brand-tagline {
@@ -481,13 +483,8 @@ input[aria-invalid="true"] {
 
 .btn-outline {
   background-color: var(--color-surface);
-  color: var(--color-primary);
-  border-color: var(--color-primary);
-}
-
-[data-theme="dark"] .btn-outline {
-  color: #60a5fa;
-  border-color: #60a5fa;
+  color: var(--color-outline-text);
+  border-color: var(--color-outline-text);
 }
 
 .btn-outline:hover:not(:disabled) {

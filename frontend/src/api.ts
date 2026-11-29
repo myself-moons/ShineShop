@@ -99,7 +99,7 @@ export class TriageApiError extends Error {
   }
 }
 
-const REQUEST_TIMEOUT_MS = 20000;
+const REQUEST_TIMEOUT_MS = 26000;
 
 /**
  * Map server error codes to clear, friendly user-facing messages.

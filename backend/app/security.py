@@ -80,11 +80,22 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
 
 
 class SlidingWindowRateLimiter:
-    """In-memory per-IP sliding-window rate limiter."""
+    """In-memory per-IP sliding-window rate limiter with bounded memory."""
 
-    def __init__(self, window_seconds: int = 60) -> None:
+    def __init__(self, window_seconds: int = 60, max_tracked_ips: int = 2048) -> None:
         self.window_seconds = window_seconds
+        self.max_tracked_ips = max_tracked_ips
         self._requests: dict[str, deque[float]] = defaultdict(deque)
+
+    def _prune_stale(self, cutoff: float) -> None:
+        """Remove empty or expired IP buckets to keep memory bounded."""
+        stale_ips = [
+            ip
+            for ip, dq in self._requests.items()
+            if not dq or dq[-1] <= cutoff
+        ]
+        for ip in stale_ips:
+            del self._requests[ip]
 
     def check(self, client_ip: str, limit: int) -> tuple[bool, int]:
         """Check whether client_ip is within limit.
@@ -97,6 +108,10 @@ class SlidingWindowRateLimiter:
 
         now = time.monotonic()
         cutoff = now - self.window_seconds
+
+        if len(self._requests) >= self.max_tracked_ips:
+            self._prune_stale(cutoff)
+
         timestamps = self._requests[client_ip]
 
         while timestamps and timestamps[0] <= cutoff:
@@ -124,10 +139,16 @@ def get_rate_limiter() -> SlidingWindowRateLimiter:
 
 
 def get_client_ip(request: Request) -> str:
-    """Extract client IP safely (honouring Cloud Run X-Forwarded-For)."""
+    """Extract client IP safely.
+
+    Uses the rightmost hop in X-Forwarded-For (appended by Google Cloud Run's
+    load balancer) so clients cannot spoof leading X-Forwarded-For entries.
+    """
     forwarded_for = request.headers.get("x-forwarded-for")
     if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
+        parts = [part.strip() for part in forwarded_for.split(",") if part.strip()]
+        if parts:
+            return parts[-1]
     if request.client and request.client.host:
         return request.client.host
     return "unknown"

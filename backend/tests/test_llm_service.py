@@ -51,6 +51,7 @@ def test_prompt_injection_delimiter_escaped():
     assert prompt.count("<user_input>") == 1
     assert prompt.count("</user_input>") == 1
     assert "[/user_input]" in prompt
+    assert "₹150.00 (INR)" in prompt
 
 
 @pytest.mark.asyncio
@@ -210,4 +211,23 @@ async def test_generate_promotions_unexpected_exception():
     _, triage_items = run_triage(req.items)
 
     with pytest.raises(UpstreamError, match="Failed to communicate"):
+        await service.generate_promotions(req, triage_items)
+
+
+@pytest.mark.asyncio
+async def test_generate_promotions_genai_api_error():
+    """Service should map google.genai.errors.APIError to UpstreamError."""
+    import httpx
+    from google.genai import errors as genai_errors
+
+    fake_response = httpx.Response(503, json={"error": {"message": "Service Unavailable"}})
+    api_err = genai_errors.APIError(503, fake_response)
+    mock_client = _mock_client([api_err, api_err])
+    settings = Settings(GEMINI_API_KEY="mock-key", TESTING=True)
+    service = GeminiPromoService(settings=settings, client=mock_client, cache=PromoCache())
+
+    req = _sample_request()
+    _, triage_items = run_triage(req.items)
+
+    with pytest.raises(UpstreamError, match="temporarily unavailable"):
         await service.generate_promotions(req, triage_items)

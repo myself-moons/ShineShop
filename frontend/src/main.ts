@@ -14,6 +14,7 @@ function initApp(): void {
   const addItemBtn = document.getElementById('add-item-btn') as HTMLButtonElement | null;
   const inlineErrorEl = document.getElementById('form-inline-error');
   const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement | null;
+  const srAnnouncerEl = document.getElementById('sr-announcer');
   const liveStatusEl = document.getElementById('live-status');
   const errorBannerEl = document.getElementById('error-banner');
   const resultsSectionEl = document.getElementById('results-section');
@@ -33,6 +34,12 @@ function initApp(): void {
     return;
   }
 
+  function announceSrOnly(message: string): void {
+    if (srAnnouncerEl) {
+      srAnnouncerEl.textContent = message;
+    }
+  }
+
   function announceStatus(message: string): void {
     liveStatusEl!.textContent = message;
     liveStatusEl!.hidden = !message;
@@ -49,7 +56,7 @@ function initApp(): void {
   }
 
   if (themeToggleBtn) {
-    setupTheme(themeToggleBtn, announceStatus);
+    setupTheme(themeToggleBtn, announceSrOnly);
   }
 
   const formController = setupInventoryForm(
@@ -58,7 +65,7 @@ function initApp(): void {
     presetsContainer,
     addItemBtn,
     inlineErrorEl,
-    announceStatus
+    announceSrOnly
   );
 
   formEl.addEventListener('submit', async (event: SubmitEvent) => {
@@ -78,7 +85,7 @@ function initApp(): void {
     try {
       const result = await postTriage(payload);
       announceStatus('Triage and promotions ready.');
-      renderTriageResults(resultsSectionEl, result, announceStatus, true);
+      renderTriageResults(resultsSectionEl, result, announceSrOnly, true);
     } catch (err: unknown) {
       announceStatus('');
       if (err instanceof TriageApiError) {
