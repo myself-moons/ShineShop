@@ -1,53 +1,54 @@
 # ShineShop — AI-Powered Inventory & Hyperlocal Promo Assistant
 
-Transforming daily shop inventory into automated stock triage and ready-to-share neighborhood promotions.
+Turn daily shop stock into instant stock alerts and ready-to-share neighborhood deals.
 
+**Live App:** https://shineshop-696100727720.asia-southeast1.run.app/  
 Built for **PromptWars x Techvanza** (single-day hackathon).
 
 ---
 
 ## 1. How This Solves the Problem Statement
 
-Independent local retail businesses (neighborhood grocery/kirana stores, bakeries, pharmacies, boutiques) face mounting pressure from quick-commerce delivery apps. Most shop owners track inventory manually on paper or rudimentary spreadsheets, leading to:
-1. **Avoidable Dead Stock & Expiry Waste:** Overlooked products expiring on shelves.
-2. **Unexpected Stockouts:** Fast-moving essentials running out unmonitored.
-3. **Lack of Marketing Bandwidth:** Small merchants lack the time and copywriting expertise to quickly convert excess or near-expiry items into neighborhood sales.
+Independent local businesses—such as neighborhood grocery stores, bakeries, pharmacies, and boutiques—face heavy competition from quick-commerce apps. Most shop owners still track stock on paper or basic spreadsheets, which leads to three everyday problems:
+1. **Avoidable Dead Stock & Missed Expiry Dates:** Items sit unnoticed until they expire or tie up cash.
+2. **Unexpected Stockouts:** Fast-moving essentials run out before the owner notices.
+3. **No Time or Tools for Marketing:** Small merchants rarely have the time or copywriting help to turn excess or near-expiry items into quick local sales on WhatsApp or in-store displays.
 
-**ShineShop solves this end-to-end:**
-- **Deterministic Stock Triage:** Categorizes stock into `URGENT_CLEARANCE`, `DEAD_STOCK`, `RESTOCK_ALERT`, or `HEALTHY` with automated clearance discount recommendations.
-- **AI-Powered Hyperlocal Promotions:** Uses Google Gemini to generate ready-to-share WhatsApp broadcast promos (with emojis, urgent call-to-actions, and combo deals) and in-store chalkboard flash deals.
-- **Zero-Barrier 1-Click Evaluation:** Includes preset scenarios for instant demonstration without login or data setup.
+**How ShineShop helps in seconds:**
+- **Smart Stock Triage (Deterministic Rules):** Automatically sorts every item into `URGENT_CLEARANCE` (20%–40% off), `DEAD_STOCK` (25%–35% off), `RESTOCK_ALERT`, or `HEALTHY` with clear action steps.
+- **Ready-to-Share Local Promos (Google Gemini):** Writes a friendly WhatsApp broadcast message, a short in-store chalkboard notice, and a combo bundle idea tailored to your shop and neighborhood.
+- **Try It in One Click (No Login Needed):** Includes built-in presets (*Artisanal Bakery*, *Neighborhood Kirana*, and *Community Pharmacy*) so anyone can test the full flow immediately.
 
 ---
 
 ## 2. Architecture
 
-```
+```text
 [ Browser / Mobile Client ]
        │  (HTTPS / JSON)
        ▼
-[ Cloud Run Container ] ── FastAPI ── Security Headers Middleware + Rate Limiting
+[ Cloud Run Container ] ── FastAPI ── Security Headers + Rate Limiting + Size Guard
        │                                   │
-       │ (Serves built Vite frontend)      ├──► Deterministic Triage Engine
+       │ (Serves built Vite frontend)      ├──► Deterministic Stock Triage Engine
        ▼                                   │
   index.html + JS                          └──► Gemini API (google-genai SDK, server-side key)
 ```
 
-- **Frontend:** TypeScript (strict mode), Vite, semantic accessible HTML, WCAG 2.1 AA compliant.
-- **Backend:** Python 3.12, FastAPI, Pydantic v2, uvicorn.
-- **Deploy:** Single container multi-stage Docker build on Google Cloud Run.
+- **Frontend:** TypeScript (`strict` mode), Vite, plain semantic HTML/CSS, WCAG 2.1 AA compliant, Light/Dark theme support.
+- **Backend:** Python 3.12, FastAPI, Pydantic v2, Uvicorn, `google-genai` SDK.
+- **Deployment:** Single multi-stage Docker container running on Google Cloud Run (`/` serves the frontend, `/api/*` serves the backend).
 
 ---
 
 ## 3. Environment Variables
 
-| Variable | Description | Required | Default |
+| Variable | What It Does | Required | Default |
 |---|---|---|---|
-| `GEMINI_API_KEY` | Google Gemini API key (server-side only) | Yes (prod) | `""` |
-| `GEMINI_MODEL` | Gemini model ID | No | `gemini-flash-lite-latest` |
-| `ALLOWED_ORIGINS` | Comma-separated CORS allowed origins | No | `http://localhost:5173,http://localhost:8000` |
-| `RATE_LIMIT` | Max requests per minute per IP | No | `10` |
-| `PORT` | Listening port for web server | No | `8000` |
+| `GEMINI_API_KEY` | Your Google Gemini API key (used server-side only) | Yes (prod) | `""` |
+| `GEMINI_MODEL` | Gemini model name | No | `gemini-flash-lite-latest` |
+| `ALLOWED_ORIGINS` | Comma-separated allowed CORS origins (empty = same-origin only) | No | `http://localhost:5173,http://localhost:8000` |
+| `RATE_LIMIT` | Max AI requests per minute per IP | No | `10` |
+| `PORT` | Port the web server listens on | No | `8000` |
 
 ---
 
@@ -57,15 +58,15 @@ Independent local retail businesses (neighborhood grocery/kirana stores, bakerie
 - Python 3.12+
 - Node.js 20+
 
-### Step 1: Clone and Configure Environment
+### Step 1: Clone & Configure `.env`
 ```bash
 git clone https://github.com/myself-moons/ShineShop.git
 cd ShineShop
 cp .env.example .env
-# Edit .env and insert your GEMINI_API_KEY
+# Open .env and add your GEMINI_API_KEY
 ```
 
-### Step 2: Create Virtual Environment & Run the Backend
+### Step 2: Set Up Virtual Environment & Run the Backend
 ```bash
 python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
@@ -73,7 +74,7 @@ python -m venv .venv
 pip install -r backend/requirements.txt
 python -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
-API Health Check: `http://localhost:8000/api/health`
+Health check: `http://localhost:8000/api/health`
 
 ### Step 3: Run the Frontend (Development)
 ```bash
@@ -85,45 +86,43 @@ Open `http://localhost:5173` in your browser.
 
 ---
 
-## 5. Running Automated Tests
+## 5. Running Tests
 
-### Backend Tests (pytest + coverage >= 80%)
-All backend tests run fully offline with mocked AI clients:
+### Backend Tests (`pytest` — 35 tests, 97.03% coverage)
+All backend tests mock the Gemini client and run offline with no API key:
 ```bash
-cd backend
-python -m pytest
+python -m pytest -c backend/pytest.ini backend
 ```
 
-### Frontend Tests (Vitest)
+### Frontend Tests (`Vitest` — 10 tests) & Build
 ```bash
 cd frontend
 npm run test
-```
-
-### Build Frontend
-```bash
-cd frontend
 npm run build
 ```
 
 ---
 
-## 6. Docker Build (Single Container)
+## 6. Docker & Cloud Run Deploy
 
-To build and run the production image locally:
+### Run Locally in Docker
 ```bash
 docker build -t shineshop:latest .
 docker run -p 8000:8000 -e GEMINI_API_KEY="your-key" shineshop:latest
 ```
-Visit `http://localhost:8000` to access the full application.
+Open `http://localhost:8000` to view both the UI and API.
+
+### Deploy on Google Cloud Run (Console)
+1. In **Cloud Run**, create a service connected to the `main` branch using `/Dockerfile`.
+2. Enable **Allow unauthenticated invocations** so judges and users can access it without logging in.
+3. Set `GEMINI_MODEL=gemini-flash-lite-latest` and attach `GEMINI_API_KEY` from **Secret Manager**.
 
 ---
 
 ## 7. Security & Accessibility Highlights
 
-- **Zero Secret Exposure:** Server-side API key injection only.
-- **Security Headers:** Strict CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`.
-- **Input Validation:** Strict Pydantic v2 length, type, and count constraints.
-- **Prompt Injection Defense:** User inputs isolated as data delimiters `<user_input>`.
-- **WCAG 2.1 AA:** Fully keyboard-accessible, high contrast ratio (> 4.5:1 text, > 3:1 UI controls), skip-to-content navigation, screen-reader live announcements (`aria-live="polite"`).
-- **Dual Accessible Themes:** Zero-flicker Light and Dark mode with automatic OS detection (`prefers-color-scheme`), accessible header toggle button, and persistent preference.
+- **Server-Side Keys Only:** Secrets live in Secret Manager / `.env` (never in the browser or git history).
+- **Strict Security Headers:** CSP (`script-src 'self'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`.
+- **Abuse Protection:** Strict Pydantic v2 input validation, 64 KB payload limit (`413`), and sliding-window IP rate limiting (`429` + `Retry-After`).
+- **Prompt-Injection Defense:** User text is isolated inside `<user_input>...</user_input>` tags, model output is validated against a JSON schema, and the UI renders text strictly via `textContent` (never `innerHTML`).
+- **WCAG 2.1 AA Accessibility:** Skip-to-content link, keyboard navigation with visible focus rings, `aria-live` status updates, > 4.5:1 contrast, mobile support down to 320px, and zero-flicker Light/Dark theme switching.
