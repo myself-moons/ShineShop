@@ -4,8 +4,10 @@
 import { getHealth, postTriage, TriageApiError } from './api';
 import { setupInventoryForm } from './ui/form';
 import { renderTriageResults } from './ui/results';
+import { setupTheme } from './ui/theme';
 
 function initApp(): void {
+  const themeToggleBtn = document.getElementById('theme-toggle') as HTMLButtonElement | null;
   const formEl = document.getElementById('triage-form') as HTMLFormElement | null;
   const itemsContainer = document.getElementById('items-container');
   const presetsContainer = document.getElementById('presets-container');
@@ -44,6 +46,10 @@ function initApp(): void {
   function clearErrorBanner(): void {
     errorBannerEl!.textContent = '';
     errorBannerEl!.hidden = true;
+  }
+
+  if (themeToggleBtn) {
+    setupTheme(themeToggleBtn, announceStatus);
   }
 
   const formController = setupInventoryForm(

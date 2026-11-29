@@ -34,7 +34,8 @@ A judge opening the live URL can, within 60 seconds and without logging in, choo
 1. **Inventory Input & Presets:** Clean form and quick-paste input with 1-click sample presets (Neighborhood Grocery, Artisanal Bakery, Community Pharmacy).
 2. **Automated Stock Triage:** Categorizes stock items into `URGENT_EXPIRY`, `DEAD_STOCK`, `RESTOCK_NEEDED`, or `HEALTHY` with actionable operational advice.
 3. **Hyperlocal Promo Generation:** AI-generated ready-to-share WhatsApp broadcast message (with 1-click copy) and in-store chalkboard/bulletin flash deal copy.
-4. **Zero-login Public Web App:** Fully accessible, fast, deployed on Google Cloud Run.
+4. **Dual Accessible Theme Engine:** WCAG 2.1 AA compliant Light and Dark theme with OS auto-detection (`prefers-color-scheme`), manual toggle with zero-flicker reload, persistent user preference, and live screen-reader announcements.
+5. **Zero-login Public Web App:** Fully accessible, fast, deployed on Google Cloud Run.
 
 ### 2.2 Out of scope for MVP (stretch, only if time remains)
 - Export to PDF / print flyer layout.
@@ -116,8 +117,9 @@ Cloud Run container ── FastAPI ── validation / rate limit / security hea
 - NFR-A11Y-2: All form fields properly labelled; `aria-describedby` for errors.
 - NFR-A11Y-3: Full keyboard operation, visible focus outlines, "Skip to main content" link.
 - NFR-A11Y-4: Status announcements using `aria-live="polite"` and `role="alert"`.
-- NFR-A11Y-5: Contrast ratio >= 4.5:1 for body copy and 3:1 for controls.
+- NFR-A11Y-5: Contrast ratio >= 4.5:1 for body copy and 3:1 for controls in both Light and Dark modes.
 - NFR-A11Y-6: Responsive down to 320px; respects `prefers-reduced-motion`; functional at 200% zoom.
+- NFR-A11Y-7: Accessible Light & Dark theme toggle with system preference detection (`prefers-color-scheme`), zero-flicker loading, and persistent choice in `localStorage`.
 
 ### 6.6 Problem Statement Alignment (NFR-ALN)
 - NFR-ALN-1: Directly addresses independent shop inventory triage and neighborhood promos.

@@ -19,6 +19,7 @@
 | FR-7 | Accessible error state announced to screen readers (`role="alert"`) with actionable retry option. | Must | NFR-A11Y-4 |
 | FR-8 | Health check endpoint `GET /api/health` reports status for Cloud Run lifecycle and test probes. | Must | SRS 5 |
 | FR-9 | Complete keyboard accessibility (Tab, Enter, Escape, Space), visible focus rings, and skip link. | Must | NFR-A11Y-3 |
+| FR-10 | Light & Dark theme toggle with system preference detection (`prefers-color-scheme`), local storage persistence, and zero-flicker reload. | Must | NFR-A11Y-7 |
 
 ---
 
@@ -41,6 +42,13 @@
 - **Rate Limit (429):** Alert banner displays: *"Too many requests. Please wait a few moments before trying again."*
 - **Upstream Gemini Failure (502/504):** Alert banner displays: *"Unable to generate promotions at this moment. You can still view stock triage, or try again."*
 - **Network / Internal Error (500):** Clean fallback message without leaking server tracebacks.
+
+### J-3 Theme Customization Journey
+1. User lands on page; system immediately evaluates `prefers-color-scheme: dark` or previous saved preference without screen flickering.
+2. User can activate the theme toggle button in the header (via mouse click or keyboard Enter/Space).
+3. Theme switches smoothly between Light Mode and Dark Mode; screen readers announce *"Theme changed to dark mode"* / *"Theme changed to light mode"*.
+4. All text, badges, borders, and form controls maintain >= 4.5:1 text contrast and >= 3:1 UI element contrast.
+5. User preference is saved in `localStorage` for future visits.
 
 ---
 
@@ -156,4 +164,5 @@
 - `src/api.ts`: Typed API client handling network requests and mapping server errors.
 - `src/ui/form.ts`: Form renderer with preset buttons and accessible input fields.
 - `src/ui/results.ts`: Safe DOM rendering of triage badges, table, and WhatsApp/In-store copy boxes.
+- `src/ui/theme.ts`: Accessible theme controller managing Light and Dark modes with system sync and local persistence.
 - `src/styles/main.css`: CSS with high contrast colors, focus outlines, responsive breakpoints, and reduced-motion queries.

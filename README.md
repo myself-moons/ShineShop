@@ -125,4 +125,5 @@ Visit `http://localhost:8000` to access the full application.
 - **Security Headers:** Strict CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`.
 - **Input Validation:** Strict Pydantic v2 length, type, and count constraints.
 - **Prompt Injection Defense:** User inputs isolated as data delimiters `<user_input>`.
-- **WCAG 2.1 AA:** Fully keyboard-accessible, high contrast ratio (> 4.5:1), screen-reader live announcements (`aria-live="polite"`).
+- **WCAG 2.1 AA:** Fully keyboard-accessible, high contrast ratio (> 4.5:1 text, > 3:1 UI controls), skip-to-content navigation, screen-reader live announcements (`aria-live="polite"`).
+- **Dual Accessible Themes:** Zero-flicker Light and Dark mode with automatic OS detection (`prefers-color-scheme`), accessible header toggle button, and persistent preference.
