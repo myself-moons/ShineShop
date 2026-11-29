@@ -65,11 +65,13 @@ cp .env.example .env
 # Edit .env and insert your GEMINI_API_KEY
 ```
 
-### Step 2: Run the Backend
+### Step 2: Create Virtual Environment & Run the Backend
 ```bash
-cd backend
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload --port 8000
+python -m venv .venv
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+pip install -r backend/requirements.txt
+python -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
 API Health Check: `http://localhost:8000/api/health`
 
