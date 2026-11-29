@@ -1,6 +1,6 @@
 """Main FastAPI application factory and entry point."""
 
-import os
+import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
@@ -13,21 +13,19 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_settings
-from app.routes import health
+from app.routes import health, triage
 from app.schemas import ErrorResponse, ErrorDetail
-from app.security import SecurityHeadersMiddleware
+from app.security import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Startup and shutdown lifecycle."""
     settings = get_settings()
-    # Verify environment readiness on boot unless in test mode
-    try:
-        settings.check_ready()
-    except ValueError as e:
-        # In development/boot without key, log warning
-        pass
+    settings.check_ready()
+    logger.info("ShineShop started (model=%s)", settings.gemini_model)
     yield
 
 
@@ -45,8 +43,9 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # 1. Security Headers Middleware
+    # 1. Security Headers & Request Size Limit Middleware
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestSizeLimitMiddleware)
 
     # 2. CORS Middleware
     app.add_middleware(
@@ -59,6 +58,7 @@ def create_app() -> FastAPI:
 
     # 3. Include Routers
     app.include_router(health.router)
+    app.include_router(triage.router)
 
     # 4. Standardized Exception Handlers
     @app.exception_handler(RequestValidationError)

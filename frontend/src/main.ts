@@ -1,28 +1,110 @@
 /**
- * Frontend initialization and status checking.
+ * Main application orchestration for ShineShop.
  */
-import { getHealth } from './api';
+import { getHealth, postTriage, TriageApiError } from './api';
+import { setupInventoryForm } from './ui/form';
+import { renderTriageResults } from './ui/results';
 
-async function init() {
-  const statusEl = document.getElementById('service-status');
-  if (!statusEl) return;
+function initApp(): void {
+  const formEl = document.getElementById('triage-form') as HTMLFormElement | null;
+  const itemsContainer = document.getElementById('items-container');
+  const presetsContainer = document.getElementById('presets-container');
+  const addItemBtn = document.getElementById('add-item-btn') as HTMLButtonElement | null;
+  const inlineErrorEl = document.getElementById('form-inline-error');
+  const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement | null;
+  const liveStatusEl = document.getElementById('live-status');
+  const errorBannerEl = document.getElementById('error-banner');
+  const resultsSectionEl = document.getElementById('results-section');
+  const healthFooterEl = document.getElementById('system-health-text');
 
-  try {
-    const health = await getHealth();
-    statusEl.textContent = `✓ System Online • ${health.service} v${health.version} (${health.status.toUpperCase()})`;
-    statusEl.classList.remove('error');
-    statusEl.classList.add('ready');
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown connection error';
-    statusEl.textContent = `⚠ Connection Failed: ${message}`;
-    statusEl.classList.remove('ready');
-    statusEl.classList.add('error');
+  if (
+    !formEl ||
+    !itemsContainer ||
+    !presetsContainer ||
+    !addItemBtn ||
+    !inlineErrorEl ||
+    !submitBtn ||
+    !liveStatusEl ||
+    !errorBannerEl ||
+    !resultsSectionEl
+  ) {
+    return;
+  }
+
+  function announceStatus(message: string): void {
+    liveStatusEl!.textContent = message;
+    liveStatusEl!.hidden = !message;
+  }
+
+  function showErrorBanner(message: string): void {
+    errorBannerEl!.textContent = message;
+    errorBannerEl!.hidden = false;
+  }
+
+  function clearErrorBanner(): void {
+    errorBannerEl!.textContent = '';
+    errorBannerEl!.hidden = true;
+  }
+
+  const formController = setupInventoryForm(
+    formEl,
+    itemsContainer,
+    presetsContainer,
+    addItemBtn,
+    inlineErrorEl,
+    announceStatus
+  );
+
+  formEl.addEventListener('submit', async (event: SubmitEvent) => {
+    event.preventDefault();
+    clearErrorBanner();
+
+    const payload = formController.collectAndValidate();
+    if (!payload) {
+      return;
+    }
+
+    const originalBtnText = submitBtn.textContent || 'Triage Stock & Generate Promos';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Analyzing & Crafting Promos…';
+    announceStatus('Working… Analyzing inventory and generating neighborhood promotions.');
+
+    try {
+      const result = await postTriage(payload);
+      announceStatus('Triage and promotions ready.');
+      renderTriageResults(resultsSectionEl, result, announceStatus, true);
+    } catch (err: unknown) {
+      announceStatus('');
+      if (err instanceof TriageApiError) {
+        if (err.code === 'VALIDATION_ERROR' && err.fields) {
+          const firstFieldMsg = Object.values(err.fields)[0];
+          formController.showInlineError(firstFieldMsg || err.message);
+        } else {
+          showErrorBanner(err.message);
+        }
+      } else {
+        showErrorBanner("We couldn't generate promotions right now. Please try again.");
+      }
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalBtnText;
+    }
+  });
+
+  // Subtle background health verification
+  if (healthFooterEl) {
+    getHealth()
+      .then((h) => {
+        healthFooterEl.textContent = `${h.service} v${h.version} • System Online • Public, accessible & zero-login`;
+      })
+      .catch(() => {
+        // Leave default footer copy quietly if offline
+      });
   }
 }
 
-// Run when DOM is ready
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', init);
+  document.addEventListener('DOMContentLoaded', initApp);
 } else {
-  init();
+  initApp();
 }

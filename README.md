@@ -44,7 +44,7 @@ Independent local retail businesses (neighborhood grocery/kirana stores, bakerie
 | Variable | Description | Required | Default |
 |---|---|---|---|
 | `GEMINI_API_KEY` | Google Gemini API key (server-side only) | Yes (prod) | `""` |
-| `GEMINI_MODEL` | Gemini model ID | No | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Gemini model ID | No | `gemini-flash-lite-latest` |
 | `ALLOWED_ORIGINS` | Comma-separated CORS allowed origins | No | `http://localhost:5173,http://localhost:8000` |
 | `RATE_LIMIT` | Max requests per minute per IP | No | `10` |
 | `PORT` | Listening port for web server | No | `8000` |

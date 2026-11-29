@@ -8,4 +8,4 @@ def test_root_serves_frontend_html(client: TestClient):
     response = client.get("/")
     assert response.status_code == 200
     assert "ShineShop" in response.text
-    assert "Transform Inventory into Fast Neighborhood Sales" in response.text
+    assert "Turn Daily Inventory into Ready-to-Share Local Promos" in response.text

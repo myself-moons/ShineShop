@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     """Application runtime settings loaded from environment variables."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(".env", "../.env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -21,7 +21,7 @@ class Settings(BaseSettings):
         description="Google Gemini API key. Required for live LLM operations.",
     )
     gemini_model: str = Field(
-        default="gemini-2.5-flash",
+        default="gemini-flash-lite-latest",
         alias="GEMINI_MODEL",
         description="Gemini model identifier.",
     )

@@ -26,9 +26,9 @@ Golden rules: one branch (`main`), repo < 10 MB, no secrets, repo URL ends in `.
 **Goal:** a hello-world FastAPI + static page already live on Cloud Run, with tests and CI-free workflow ready.
 
 **Manual prep (you):**
-- [ ] GCP project created, billing enabled, Cloud Run + Cloud Build + Artifact Registry APIs enabled
-- [ ] `gcloud auth login` and `gcloud config set project <id>` done
-- [ ] Gemini API key stored (Secret Manager or local `.env`, never committed)
+- [ ] GCP project created, billing enabled, Cloud Run + Cloud Build + Artifact Registry + Secret Manager APIs enabled
+- [ ] Logged into Google Cloud Console (web UI deployment)
+- [ ] Gemini API key stored in Secret Manager (and local `.env` for local runs, never committed)
 - [ ] Empty public GitHub repo created; default branch `main`
 - [ ] Node 20+, Python 3.12 installed
 
@@ -44,14 +44,11 @@ Task (Phase 0 only): create the project skeleton exactly as the layout in GEMINI
 Do NOT add features. Do NOT create branches. Show me how to run backend, frontend, tests and the docker build locally.
 ```
 
-**Deploy check (you):**
-```bash
-gcloud run deploy {{SERVICE_NAME}} --source . --region asia-south1 \
-  --allow-unauthenticated \
-  --set-env-vars GEMINI_MODEL={{MODEL_NAME}} \
-  --set-secrets GEMINI_API_KEY=gemini-api-key:latest
-```
-Confirm `https://<service-url>/api/health` returns 200 from an incognito window.
+**Deploy check (you, via Google Cloud Console):**
+1. Open Cloud Run in Google Cloud Console -> Create Service -> Continuously deploy from repository (`ShineShop`, branch `^main$`, Dockerfile `/Dockerfile`).
+2. Allow unauthenticated invocations.
+3. Add env var `GEMINI_MODEL` (e.g. `gemini-flash-lite-latest`) and mount secret `GEMINI_API_KEY` from Secret Manager.
+4. Confirm `https://<service-url>/api/health` returns 200 from an incognito window.
 
 **Done when:** hello-world is live, `pytest` passes, first commit is on `main`.
 
@@ -59,7 +56,7 @@ Confirm `https://<service-url>/api/health` returns 200 from an incognito window.
 
 ## Phase 1 — Understand the problem (09:00-09:30)
 
-**You do:** paste the verbatim problem statement into `docs/SRS.md` section 1. Then ask Claude (this chat) to help scope the MVP: one user, one core journey, 3 features max.
+**You do:** paste the verbatim problem statement into `docs/SRS.md` section 1. Then ask Antigravity (this chat) to help scope the MVP: one user, one core journey, 3 features max.
 
 **Prompt for Antigravity (after you edit the docs):**
 ```
@@ -119,7 +116,7 @@ When done, give me a manual keyboard-test script I can follow.
 Integrate (Phase 4 only): make the FastAPI app serve the built frontend at "/" and the API under "/api". Update the Dockerfile so the frontend is built in a Node stage and only the static output is copied into the runtime image. Set ALLOWED_ORIGINS handling for same-origin in production. Update README.md with: purpose, "How this solves the problem statement", setup, run, test, deploy commands, architecture diagram (ASCII), env var table. Confirm the repo contains no node_modules, dist or secrets.
 ```
 
-**You:** deploy with the `gcloud run deploy` command above, open the URL in incognito, complete the core journey.
+**You:** trigger a rebuild/deploy from the Google Cloud Console (or push to `main` if continuous deployment is configured), open the URL in incognito, and complete the core journey.
 
 **Done when:** the live URL works end to end. **Commit and push to `main`.** You now have a safe, submittable version.
 

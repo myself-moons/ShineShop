@@ -7,7 +7,7 @@
       name="description"
       content="ShineShop - Transforming daily shop inventory into automated stock triage and ready-to-share neighborhood promotions."
     />
-    <title>ShineShop — AI-Powered Inventory & Hyperlocal Promo Assistant</title>
+    <title>ShineShop — AI-Powered Inventory &amp; Hyperlocal Promo Assistant</title>
     <link rel="stylesheet" href="./src/styles/main.css" />
   </head>
   <body>
@@ -19,28 +19,127 @@
           <span class="brand-badge" aria-hidden="true">⚡</span>
           <span class="brand-title">ShineShop</span>
         </div>
-        <p class="brand-tagline">AI-Powered Inventory & Hyperlocal Promo Assistant</p>
+        <p class="brand-tagline">AI-Powered Inventory &amp; Hyperlocal Promo Assistant</p>
       </div>
     </header>
 
     <main id="main-content" class="container" tabindex="-1">
       <section class="hero-section" aria-labelledby="hero-title">
-        <h1 id="hero-title">Transform Inventory into Fast Neighborhood Sales</h1>
+        <h1 id="hero-title">Turn Daily Inventory into Ready-to-Share Local Promos</h1>
         <p class="hero-desc">
-          Automate near-expiry triage, identify dead stock, and generate copy-ready WhatsApp deals and in-store flash notices in seconds.
+          Spot near-expiry &amp; dead stock automatically, catch stockouts early, and generate WhatsApp neighborhood deals and in-store flash notices in seconds.
         </p>
       </section>
 
-      <section class="health-banner" aria-label="System status">
-        <div id="service-status" class="status-indicator" role="status" aria-live="polite">
-          Checking system status...
+      <section class="workspace-card" aria-labelledby="form-heading">
+        <div class="workspace-header">
+          <h2 id="form-heading" class="section-heading">1. Load a Sample Shop or Enter Stock</h2>
+          <div class="preset-bar">
+            <span class="preset-label">Quick Try Presets:</span>
+            <div id="presets-container" class="preset-buttons" role="group" aria-label="Sample store presets"></div>
+          </div>
         </div>
+
+        <form id="triage-form" novalidate>
+          <div class="store-meta-grid">
+            <div class="field-group">
+              <label for="store-name">Shop Name *</label>
+              <input
+                type="text"
+                id="store-name"
+                name="store_name"
+                required
+                maxlength="80"
+                placeholder="e.g. Sharma Fresh Mart"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="store-type">Shop Type</label>
+              <select id="store-type" name="store_type">
+                <option value="grocery">Neighborhood Grocery / Kirana</option>
+                <option value="bakery">Artisanal Bakery</option>
+                <option value="pharmacy">Community Pharmacy</option>
+                <option value="boutique">Local Boutique</option>
+                <option value="other">Other Local Retail</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="target-audience">Neighborhood Audience</label>
+              <input
+                type="text"
+                id="target-audience"
+                name="target_audience"
+                maxlength="120"
+                placeholder="e.g. Apartment families &amp; commuters"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="promo-tone">Promo Message Tone</label>
+              <select id="promo-tone" name="promo_tone">
+                <option value="urgent_clearance">Urgent Clearance (Same-Day Flash)</option>
+                <option value="friendly_neighborhood">Friendly Neighborhood Warmth</option>
+                <option value="festive_flash">Festive / Weekend Special</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="items-section-header">
+            <h3 class="subsection-heading">Inventory Items</h3>
+            <button type="button" id="add-item-btn" class="btn btn-outline btn-sm">
+              + Add Item
+            </button>
+          </div>
+
+          <div id="items-container" class="items-list"></div>
+
+          <div
+            id="form-inline-error"
+            class="inline-error"
+            role="alert"
+            aria-live="assertive"
+            hidden
+          ></div>
+
+          <div class="form-actions">
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-lg">
+              Triage Stock &amp; Generate Promos
+            </button>
+          </div>
+        </form>
       </section>
+
+      <!-- Live Status & Error Banner Regions -->
+      <div
+        id="live-status"
+        class="status-banner"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></div>
+
+      <div
+        id="error-banner"
+        class="error-banner"
+        role="alert"
+        aria-live="assertive"
+        hidden
+      ></div>
+
+      <!-- Results Output Container -->
+      <section
+        id="results-section"
+        class="results-card"
+        aria-labelledby="results-heading"
+        hidden
+      ></section>
     </main>
 
     <footer class="app-footer">
       <div class="container footer-inner">
-        <p>Built for PromptWars x Techvanza • Public, accessible & zero-login</p>
+        <p id="system-health-text">ShineShop • Public, accessible &amp; zero-login</p>
       </div>
     </footer>
 

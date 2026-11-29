@@ -115,7 +115,7 @@
     "bundle_suggestion": "Buy 2 Greek Yogurts, get 10% off any Granola pack!"
   },
   "meta": {
-    "model": "gemini-2.5-flash",
+    "model": "gemini-flash-lite-latest",
     "cached": false,
     "latency_ms": 1150
   }
