@@ -1,0 +1,1 @@
+"""ShineShop backend package."""
